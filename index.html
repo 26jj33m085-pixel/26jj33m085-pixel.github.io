@@ -57,6 +57,12 @@ h1{font-size:clamp(38px,7vw,64px);color:#ffd16c;margin:0}
  color:white;font-size:28px;font-weight:bold;
  text-shadow:0 3px 6px black;pointer-events:none;z-index:8
 }
+#poisonStatus{
+ display:none;position:fixed;top:12px;right:12px;
+ padding:10px 14px;background:#17351ee8;color:#baff8b;
+ border:1px solid #8cff5b;border-radius:10px;
+ font-weight:bold;z-index:5;text-align:right
+}
 </style>
 </head>
 <body>
@@ -90,7 +96,15 @@ h1{font-size:clamp(38px,7vw,64px);color:#ffd16c;margin:0}
  <div id="bar"><div id="hp"></div></div>
  <div id="stats"></div>
 </div>
-<div id="help">WASD 이동<br>마우스 클릭 / Space 공격<br>Q 궁극기</div>
+
+<div id="poisonStatus">☠ 독구름 대기 중</div>
+
+<div id="help">
+ WASD 이동<br>
+ 마우스 클릭 / Space 공격<br>
+ Q 궁극기
+</div>
+
 <button id="ult">궁극기<br>Q</button>
 <div id="message"></div>
 
@@ -137,6 +151,26 @@ let ultimateUntil=0,ultimateCooldown=0;
 let lastAttack=0;
 let dogDash=0;
 let walkTime=0;
+let gameTime=0;
+
+// =====================================
+// 독구름 설정
+// =====================================
+
+const poison={
+ startDelay:30,
+ duration:150,
+ startRadius:59,
+ endRadius:7,
+ radius:59,
+ elapsed:0,
+ damageTimer:0,
+ active:false,
+ center:new THREE.Vector3(0,0,0),
+ wall:null,
+ ground:null,
+ boundary:null
+};
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xd98f69);
@@ -151,6 +185,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xffffff,0x77836a,2));
+
 const sunlight=new THREE.DirectionalLight(0xffffff,2.2);
 sunlight.position.set(-15,25,15);
 sunlight.castShadow=true;
@@ -166,20 +201,23 @@ floor.position.y=-.5;
 floor.receiveShadow=true;
 scene.add(floor);
 
-// 장식 테두리
+// 맵 테두리
 const borderMat=mat(0xb85f4b);
+
 for(let i=-54;i<=54;i+=12){
  for(const z of [-60,60]){
   const b=new THREE.Mesh(new THREE.BoxGeometry(5,1,2),borderMat);
-  b.position.set(i,0,z);scene.add(b);
+  b.position.set(i,0,z);
+  scene.add(b);
  }
  for(const x of [-60,60]){
   const b=new THREE.Mesh(new THREE.BoxGeometry(2,1,5),borderMat);
-  b.position.set(x,0,i);scene.add(b);
+  b.position.set(x,0,i);
+  scene.add(b);
  }
 }
 
-// 벽
+// 벽 생성
 function addWall(x,z,w,d,h=1.8){
  const wall=new THREE.Mesh(
   new THREE.BoxGeometry(w,h,d),mat(0xa94f42)
@@ -198,10 +236,11 @@ function addWall(x,z,w,d,h=1.8){
  obstacles.push({x,z,hx:w/2,hz:d/2});
 }
 
-// 수풀
+// 수풀 생성
 function addBush(x,z,w=3,d=2){
  const group=new THREE.Group();
  const green=mat(0x4d9b3e);
+
  for(let i=0;i<18;i++){
   const leaf=new THREE.Mesh(
    new THREE.ConeGeometry(.22,.8,6),green
@@ -213,11 +252,12 @@ function addBush(x,z,w=3,d=2){
   );
   group.add(leaf);
  }
+
  group.position.set(x,0,z);
  scene.add(group);
 }
 
-// 중앙 맵 구조
+// 맵 구조물
 [
  [-9,-6,3,2],[-2,-8,2.5,2],[7,-7,3,2],
  [9,2,2,3],[-7,7,4,2],[1,8,3,2],
@@ -247,7 +287,10 @@ function addBush(x,z,w=3,d=2){
  [22,31,7,5],[43,1,5,7]
 ].forEach(v=>addBush(...v));
 
+// =====================================
 // 캐릭터 생성
+// =====================================
+
 function sphere(parent,material,pos,scale){
  const mesh=new THREE.Mesh(
   new THREE.SphereGeometry(1,24,18),material
@@ -294,16 +337,23 @@ function makeAnimal(kind){
    sphere(head,cream,[x,.59,.1],[.11,.12,.06]);
   }
  }
+
  if(kind==='cat'){
   for(const x of [-.35,.35]){
-   const ear=new THREE.Mesh(new THREE.ConeGeometry(.22,.55,24),fur);
+   const ear=new THREE.Mesh(
+    new THREE.ConeGeometry(.22,.55,24),fur
+   );
    ear.position.set(x,.65,-.02);
    head.add(ear);
-   const inner=new THREE.Mesh(new THREE.ConeGeometry(.11,.34,20),pink);
+
+   const inner=new THREE.Mesh(
+    new THREE.ConeGeometry(.11,.34,20),pink
+   );
    inner.position.set(x,.67,.1);
    head.add(inner);
   }
  }
+
  if(kind==='dog'){
   for(const x of [-.4,.4]){
    const ear=sphere(head,mat(0x805537),[x,.18,-.12],[.18,.4,.17]);
@@ -312,6 +362,7 @@ function makeAnimal(kind){
  }
 
  const arms=[],legs=[];
+
  for(const x of [-.65,.65]){
   const pivot=new THREE.Group();
   pivot.position.set(x,1.35,0);
@@ -320,6 +371,7 @@ function makeAnimal(kind){
   sphere(pivot,fur,[0,-.52,.08],[.2,.18,.2]);
   arms.push(pivot);
  }
+
  for(const x of [-.36,.36]){
   const pivot=new THREE.Group();
   pivot.position.set(x,.48,0);
@@ -331,7 +383,9 @@ function makeAnimal(kind){
 
  const shadow=new THREE.Mesh(
   new THREE.CircleGeometry(.8,24),
-  new THREE.MeshBasicMaterial({color:0x24372a,transparent:true,opacity:.2})
+  new THREE.MeshBasicMaterial({
+   color:0x24372a,transparent:true,opacity:.2
+  })
  );
  shadow.rotation.x=-Math.PI/2;
  shadow.position.y=.025;
@@ -341,7 +395,10 @@ function makeAnimal(kind){
  return group;
 }
 
-// 벽 충돌: 캐릭터 크기만큼 여유 공간 확보
+// =====================================
+// 벽 충돌 처리
+// =====================================
+
 const PLAYER_RADIUS=.58;
 
 function collides(x,z,r=PLAYER_RADIUS){
@@ -356,23 +413,21 @@ function collides(x,z,r=PLAYER_RADIUS){
  return false;
 }
 
-// X축과 Z축을 따로 검사해 벽을 따라 이동
 function moveWithCollision(pos,dx,dz,r=PLAYER_RADIUS){
- let nx=pos.x+dx;
- let nz=pos.z;
+ const nx=pos.x+dx;
+ const nz=pos.z;
 
  if(!collides(nx,nz,r))pos.x=nx;
 
- nx=pos.x;
- nz=pos.z+dz;
+ const x=pos.x;
+ const nextZ=pos.z+dz;
 
- if(!collides(nx,nz,r))pos.z=nz;
+ if(!collides(x,nextZ,r))pos.z=nextZ;
 
  pos.x=THREE.MathUtils.clamp(pos.x,-58,58);
  pos.z=THREE.MathUtils.clamp(pos.z,-58,58);
 }
 
-// 시작 지점이 벽 안에 들어가지 않도록 확인
 function safeSpawn(x,z){
  if(!collides(x,z))return new THREE.Vector3(x,0,z);
 
@@ -386,10 +441,15 @@ function safeSpawn(x,z){
  return new THREE.Vector3(-8,0,-5);
 }
 
-// SDG 큐브 라벨
+// =====================================
+// SDG 큐브
+// =====================================
+
 function makeLabel(index){
  const canvas=document.createElement('canvas');
- canvas.width=256;canvas.height=256;
+ canvas.width=256;
+ canvas.height=256;
+
  const ctx=canvas.getContext('2d');
  const [name,color]=SDG[index];
 
@@ -408,14 +468,16 @@ function makeLabel(index){
 
  const texture=new THREE.CanvasTexture(canvas);
  texture.colorSpace=THREE.SRGBColorSpace;
+
  const sprite=new THREE.Sprite(
-  new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false})
+  new THREE.SpriteMaterial({
+   map:texture,transparent:true,depthWrite:false
+  })
  );
  sprite.scale.set(1.05,1.05,1);
  return sprite;
 }
 
-// SDG 큐브
 function createCube(index){
  const group=new THREE.Group();
  const color=SDG[index][1];
@@ -423,8 +485,11 @@ function createCube(index){
  const cube=new THREE.Mesh(
   new THREE.BoxGeometry(.8,.8,.8),
   new THREE.MeshStandardMaterial({
-   color,emissive:color,emissiveIntensity:.55,
-   roughness:.25,metalness:.1
+   color,
+   emissive:color,
+   emissiveIntensity:.55,
+   roughness:.25,
+   metalness:.1
   })
  );
  cube.castShadow=true;
@@ -480,34 +545,39 @@ function spawnCubes(){
   const group=createCube(index);
   group.position.copy(cubePosition());
   scene.add(group);
-  cubes.push({group,index,phase:Math.random()*6});
+  cubes.push({group,index});
  }
 }
 
 function updateCubes(dt,time){
  for(let i=cubes.length-1;i>=0;i--){
   const c=cubes[i];
-  c.group.rotation.y+=dt*1.3;
-  c.group.position.y=.8+Math.sin(time*.002+c.phase)*.13;
 
-  // 플레이어 획득
+  c.group.rotation.y+=dt*1.3;
+  c.group.position.y=.8+Math.sin(time*.002+i)*.13;
+
   if(c.group.position.distanceTo(hero.position)<1.4){
    power++;
    maxHp+=8;
    hp+=8;
-   showMessage('SDG '+(c.index+1)+' '+SDG[c.index][0]+' 획득! 공격력 +1 · HP +8');
+
+   showMessage(
+    'SDG '+(c.index+1)+' '+SDG[c.index][0]+' 획득! 공격력 +1 · HP +8'
+   );
+
    scene.remove(c.group);
    cubes.splice(i,1);
    continue;
   }
 
-  // AI 획득
   for(const e of enemies){
    if(e.dead)continue;
+
    if(c.group.position.distanceTo(e.group.position)<1.3){
     e.power++;
     e.hp+=8;
     e.maxHp+=8;
+
     scene.remove(c.group);
     cubes.splice(i,1);
     break;
@@ -516,28 +586,227 @@ function updateCubes(dt,time){
  }
 }
 
-// 이펙트
+// =====================================
+// 독구름 시각 효과
+// =====================================
+
+function createPoisonVisuals(){
+ // 독구름 바깥쪽을 나타내는 반투명 원통
+ const wallGeometry=new THREE.CylinderGeometry(
+  1,1,8,128,1,true
+ );
+
+ const wallMaterial=new THREE.MeshBasicMaterial({
+  color:0x65ff36,
+  transparent:true,
+  opacity:.20,
+  side:THREE.DoubleSide,
+  depthWrite:false
+ });
+
+ poison.wall=new THREE.Mesh(wallGeometry,wallMaterial);
+ poison.wall.position.set(0,4,0);
+ scene.add(poison.wall);
+
+ // 독구름 경계의 밝은 원형 선
+ const boundaryGeometry=new THREE.TorusGeometry(
+  1,.09,8,160
+ );
+
+ const boundaryMaterial=new THREE.MeshBasicMaterial({
+  color:0x8cff38,
+  transparent:true,
+  opacity:.95
+ });
+
+ poison.boundary=new THREE.Mesh(
+  boundaryGeometry,boundaryMaterial
+ );
+ poison.boundary.rotation.x=Math.PI/2;
+ poison.boundary.position.y=.15;
+ scene.add(poison.boundary);
+
+ // 안전 구역 바깥쪽에 보이는 독구름 바닥
+ const groundGeometry=new THREE.CircleGeometry(1,128);
+
+ const groundMaterial=new THREE.MeshBasicMaterial({
+  color:0x65ff36,
+  transparent:true,
+  opacity:.12,
+  side:THREE.DoubleSide,
+  depthWrite:false
+ });
+
+ poison.ground=new THREE.Mesh(groundGeometry,groundMaterial);
+ poison.ground.rotation.x=-Math.PI/2;
+ poison.ground.position.y=.04;
+ scene.add(poison.ground);
+}
+
+function removePoisonVisuals(){
+ for(const key of ['wall','boundary','ground']){
+  if(poison[key]){
+   scene.remove(poison[key]);
+   poison[key].geometry.dispose();
+   poison[key].material.dispose();
+   poison[key]=null;
+  }
+ }
+}
+
+function resetPoison(){
+ poison.elapsed=0;
+ poison.radius=poison.startRadius;
+ poison.damageTimer=0;
+ poison.active=false;
+ removePoisonVisuals();
+
+ $('poisonStatus').textContent='☠ 독구름 대기 중';
+}
+
+// =====================================
+// 독구름 진행 및 피해
+// =====================================
+
+function updatePoison(dt){
+ if(!started)return;
+
+ poison.elapsed+=dt;
+
+ // 시작 대기
+ if(poison.elapsed<poison.startDelay){
+  const remain=Math.ceil(poison.startDelay-poison.elapsed);
+  $('poisonStatus').style.display='block';
+  $('poisonStatus').textContent='☠ 독구름 접근까지 '+remain+'초';
+  return;
+ }
+
+ if(!poison.active){
+  poison.active=true;
+  createPoisonVisuals();
+  showMessage('☠ 독구름이 몰려옵니다!');
+ }
+
+ const shrinkingTime=poison.elapsed-poison.startDelay;
+
+ const progress=THREE.MathUtils.clamp(
+  shrinkingTime/poison.duration,0,1
+ );
+
+ // 부드럽게 줄어드는 반경
+ const eased=progress*progress*(3-2*progress);
+
+ poison.radius=THREE.MathUtils.lerp(
+  poison.startRadius,
+  poison.endRadius,
+  eased
+ );
+
+ // 시각 효과 크기 변경
+ if(poison.wall){
+  poison.wall.scale.set(
+   poison.radius,
+   1,
+   poison.radius
+  );
+ }
+
+ if(poison.boundary){
+  poison.boundary.scale.set(
+   poison.radius,
+   poison.radius,
+   1
+  );
+ }
+
+ if(poison.ground){
+  poison.ground.scale.set(
+   poison.radius,
+   poison.radius,
+   1
+  );
+ }
+
+ // 상태 표시
+ if(progress<1){
+  $('poisonStatus').textContent=
+   '☠ 독구름 반경 '+Math.ceil(poison.radius)+'m';
+ }else{
+  $('poisonStatus').textContent=
+   '☠ 최종 안전 구역!';
+ }
+
+ // 1초마다 독구름 피해 적용
+ poison.damageTimer+=dt;
+
+ if(poison.damageTimer>=1){
+  poison.damageTimer-=1;
+
+  // 플레이어가 안전 구역 밖에 있는지 검사
+  if(hero){
+   const distance=Math.hypot(
+    hero.position.x-poison.center.x,
+    hero.position.z-poison.center.z
+   );
+
+   if(distance>poison.radius){
+    damagePlayer(8);
+    showMessage('☠ 독구름 피해! 안전 구역으로 이동!');
+   }
+  }
+
+  // AI도 독구름 피해를 받음
+  for(const e of enemies){
+   if(e.dead)continue;
+
+   const distance=Math.hypot(
+    e.pos.x-poison.center.x,
+    e.pos.z-poison.center.z
+   );
+
+   if(distance>poison.radius){
+    e.hp-=8;
+
+    if(e.hp<=0)killEnemy(e);
+   }
+  }
+ }
+}
+
+// =====================================
+// 전투 이펙트
+// =====================================
+
 function effectRing(pos,color=0xffffff){
  const ring=new THREE.Mesh(
   new THREE.RingGeometry(.25,.42,32),
   new THREE.MeshBasicMaterial({
-   color,transparent:true,opacity:.95,side:THREE.DoubleSide
+   color,
+   transparent:true,
+   opacity:.95,
+   side:THREE.DoubleSide
   })
  );
+
  ring.rotation.x=-Math.PI/2;
  ring.position.set(pos.x,.12,pos.z);
  scene.add(ring);
+
  effects.push({mesh:ring,life:.42,max:.42});
 }
 
 function slashEffect(pos,color){
  const mesh=new THREE.Mesh(
   new THREE.TorusGeometry(1,.07,8,32,Math.PI*.85),
-  new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95})
+  new THREE.MeshBasicMaterial({
+   color,transparent:true,opacity:.95
+  })
  );
+
  mesh.rotation.x=Math.PI/2;
  mesh.position.copy(pos);
  scene.add(mesh);
+
  effects.push({mesh,life:.32,max:.32});
 }
 
@@ -545,9 +814,11 @@ function updateEffects(dt){
  for(let i=effects.length-1;i>=0;i--){
   const e=effects[i];
   e.life-=dt;
+
   const p=1-e.life/e.max;
   e.mesh.scale.setScalar(.7+p*2.7);
   e.mesh.material.opacity=Math.max(0,1-p);
+
   if(e.life<=0){
    scene.remove(e.mesh);
    e.mesh.geometry.dispose();
@@ -557,7 +828,18 @@ function updateEffects(dt){
  }
 }
 
+function showMessage(text){
+ $('message').textContent=text;
+ clearTimeout(showMessage.timer);
+ showMessage.timer=setTimeout(()=>{
+  $('message').textContent='';
+ },1400);
+}
+
+// =====================================
 // AI 생성
+// =====================================
+
 function spawnEnemies(){
  enemies.forEach(e=>scene.remove(e.group));
  enemies=[];
@@ -566,18 +848,24 @@ function spawnEnemies(){
   [-22,-18],[22,-18],[-35,2],[35,2],
   [-22,34],[22,34],[-3,-39],[39,34],[-40,-34]
  ];
- const kinds=['bear','cat','dog','cat','bear','dog','cat','dog','bear'];
+
+ const kinds=[
+  'bear','cat','dog','cat','bear','dog','cat','dog','bear'
+ ];
 
  spots.forEach((p,i)=>{
   const kind=kinds[i];
   const group=makeAnimal(kind);
   const pos=safeSpawn(p[0],p[1]);
+
   group.position.copy(pos);
   group.scale.setScalar(.92);
   scene.add(group);
 
   enemies.push({
-   kind,group,pos,
+   kind,
+   group,
+   pos,
    hp:DATA[kind].hp,
    maxHp:DATA[kind].hp,
    power:0,
@@ -590,14 +878,13 @@ function spawnEnemies(){
  });
 }
 
-function showMessage(text){
- $('message').textContent=text;
- clearTimeout(showMessage.timer);
- showMessage.timer=setTimeout(()=>{$('message').textContent=''},1400);
-}
+// =====================================
+// 게임 시작
+// =====================================
 
 function startGame(){
  started=true;
+
  hp=DATA[selected].hp;
  maxHp=hp;
  power=0;
@@ -606,20 +893,24 @@ function startGame(){
  ultimateCooldown=0;
  lastAttack=0;
  dogDash=0;
+ gameTime=0;
 
- // 중앙 벽을 피한 시작 위치
  const spawn=safeSpawn(-8,0);
+
  hero=makeAnimal(selected);
  hero.position.copy(spawn);
  scene.add(hero);
 
  spawnEnemies();
  spawnCubes();
+ resetPoison();
 
  $('menu').style.display='none';
  $('hud').style.display='block';
  $('help').style.display='block';
  $('ult').style.display='block';
+ $('poisonStatus').style.display='block';
+
  $('playerName').textContent=DATA[selected].name;
 
  showMessage('전투 시작!');
@@ -628,94 +919,135 @@ function startGame(){
 document.querySelectorAll('.choice').forEach(button=>{
  button.onclick=()=>{
   selected=button.dataset.kind;
-  document.querySelectorAll('.choice').forEach(b=>b.classList.remove('selected'));
+
+  document.querySelectorAll('.choice').forEach(b=>{
+   b.classList.remove('selected');
+  });
+
   button.classList.add('selected');
  };
 });
 
 $('start').onclick=startGame;
 
+// =====================================
 // 공격
+// =====================================
+
 function attack(){
  if(!started||performance.now()-lastAttack<650)return;
+
  lastAttack=performance.now();
 
  const now=performance.now();
- const range=selected==='cat'?7:selected==='dog'?4.5:2.8;
+
+ const range=
+  selected==='cat'?7:
+  selected==='dog'?4.5:2.8;
+
  const forward=new THREE.Vector3(
-  Math.sin(hero.rotation.y),0,Math.cos(hero.rotation.y)
+  Math.sin(hero.rotation.y),0,
+  Math.cos(hero.rotation.y)
  );
 
  const attackPos=hero.position.clone();
  attackPos.addScaledVector(forward,1.1);
 
- slashEffect(attackPos,selected==='cat'?0xffffff:0xffd16c);
+ slashEffect(
+  attackPos,
+  selected==='cat'?0xffffff:0xffd16c
+ );
+
  effectRing(attackPos,0xffe4a0);
 
  if(selected==='dog'){
   dogDash=.8;
  }
 
- let target=null,best=Infinity;
+ let target=null;
+ let best=Infinity;
 
  for(const e of enemies){
   if(e.dead)continue;
+
   const delta=e.pos.clone().sub(hero.position);
   const distance=delta.length();
+
   if(distance>range)continue;
 
   const dot=distance>.01?forward.dot(delta.normalize()):1;
   if(dot<-.2)continue;
 
-  if(distance<best){best=distance;target=e;}
+  if(distance<best){
+   best=distance;
+   target=e;
+  }
  }
 
  if(target){
   target.hp-=DATA[selected].damage+power+
    (selected==='dog'&&now<ultimateUntil?2:0);
+
   effectRing(target.pos,0xffffff);
+
   if(target.hp<=0)killEnemy(target);
  }
 
  showMessage(
   selected==='bear'?'곰 앞발 공격!':
-  selected==='cat'?'고양이 발톱 공격!':'강아지 돌진 물어뜯기!'
+  selected==='cat'?'고양이 발톱 공격!':
+  '강아지 돌진 물어뜯기!'
  );
 }
 
 function killEnemy(e){
  if(e.dead)return;
+
  e.dead=true;
  scene.remove(e.group);
  effectRing(e.pos,0xffd16c);
  showMessage('상대를 쓰러뜨렸다!');
 }
 
+// =====================================
+// 플레이어 피해
+// =====================================
+
 function damagePlayer(amount){
+ if(!started)return;
+
  hp-=amount;
+
  if(hp<=0){
   if(selected==='cat'&&!revived){
    revived=true;
    hp=DATA.cat.hp;
    showMessage('고양이 부활!');
   }else{
-   // 게임 종료
+   hp=0;
    started=false;
    showMessage('패배! 다시 도전해 보세요.');
+
    setTimeout(()=>{
     $('menu').style.display='flex';
     $('hud').style.display='none';
     $('help').style.display='none';
     $('ult').style.display='none';
+    $('poisonStatus').style.display='none';
    },1600);
   }
  }
 }
 
+// =====================================
 // 궁극기
+// =====================================
+
 function ultimate(){
  const now=performance.now();
+
  if(!started||now<ultimateCooldown)return;
+
  ultimateCooldown=now+9000;
 
  if(selected==='bear'){
@@ -728,14 +1060,16 @@ function ultimate(){
     if(e.hp<=0)killEnemy(e);
    }
   }
- }else if(selected==='cat'){
+ }
+ else if(selected==='cat'){
   if(!revived){
    revived=true;
    showMessage('부활 기회 준비 완료!');
   }else{
    showMessage('부활 기회를 이미 사용했어요.');
   }
- }else{
+ }
+ else{
   ultimateUntil=now+5000;
   showMessage('광견 모드! 5초 동안 강화!');
  }
@@ -743,22 +1077,33 @@ function ultimate(){
 
 $('ult').onclick=ultimate;
 
+// =====================================
 // 키 입력
+// =====================================
+
 document.addEventListener('keydown',e=>{
  keys[e.code]=true;
+
  if(e.code==='Space'){
   e.preventDefault();
   attack();
  }
+
  if(e.code==='KeyQ')ultimate();
 });
-document.addEventListener('keyup',e=>keys[e.code]=false);
+
+document.addEventListener('keyup',e=>{
+ keys[e.code]=false;
+});
 
 renderer.domElement.addEventListener('click',()=>{
  if(started)attack();
 });
 
+// =====================================
 // AI 행동
+// =====================================
+
 function updateAI(dt){
  const alive=enemies.filter(e=>!e.dead);
 
@@ -768,7 +1113,13 @@ function updateAI(dt){
 
   if(e.think<=0||!e.target||e.target.dead){
    const possible=[
-    {player:true,pos:hero.position,hp,maxHp,dead:!started},
+    {
+     player:true,
+     pos:hero.position,
+     hp,
+     maxHp,
+     dead:!started
+    },
     ...alive.filter(o=>o!==e)
    ].filter(o=>!o.dead&&o.hp>0);
 
@@ -790,10 +1141,12 @@ function updateAI(dt){
 
   const delta=t.pos.clone().sub(e.pos);
   const distance=delta.length();
-  if(distance<.01)continue;
-  const dir=delta.normalize();
 
+  if(distance<.01)continue;
+
+  const dir=delta.normalize();
   const range=e.kind==='cat'?6.5:e.kind==='dog'?4.5:2.5;
+
   const desired=new THREE.Vector3();
 
   if(e.hp/e.maxHp<.25&&distance<10){
@@ -802,26 +1155,39 @@ function updateAI(dt){
    desired.copy(dir);
   }else{
    desired.set(-dir.z*e.strafe,0,dir.x*e.strafe);
-   if(e.kind==='bear')desired.addScaledVector(dir,.3);
+
+   if(e.kind==='bear'){
+    desired.addScaledVector(dir,.3);
+   }
   }
 
   if(desired.lengthSq()>.01){
    desired.normalize();
+
    const speed=DATA[e.kind].speed*.28;
-   moveWithCollision(e.pos,desired.x*speed*dt,desired.z*speed*dt,.58);
+
+   moveWithCollision(
+    e.pos,
+    desired.x*speed*dt,
+    desired.z*speed*dt,
+    .58
+   );
   }
 
   e.group.position.copy(e.pos);
 
   const face=Math.atan2(dir.x,dir.z);
+
   let diff=Math.atan2(
    Math.sin(face-e.group.rotation.y),
    Math.cos(face-e.group.rotation.y)
   );
+
   e.group.rotation.y+=diff*(1-Math.exp(-8*dt));
 
   if(distance<range&&e.cool<=0){
    e.cool=e.kind==='cat'?1.1:e.kind==='dog'?1.25:1.6;
+
    const damage=(DATA[e.kind].damage+e.power)*.65;
 
    if(t.player){
@@ -830,6 +1196,7 @@ function updateAI(dt){
     t.hp-=damage;
     if(t.hp<=0)killEnemy(t);
    }
+
    effectRing(t.pos,0xffe5a5);
   }
  }
@@ -840,33 +1207,43 @@ function updateAI(dt){
  }
 }
 
-// 플레이어 이동 및 애니메이션
+// =====================================
+// 플레이어 이동
+// =====================================
+
 function updatePlayer(dt,time){
  if(!started)return;
 
  let x=(keys.KeyD?1:0)-(keys.KeyA?1:0);
  let z=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+
  const length=Math.hypot(x,z)||1;
- x/=length;z/=length;
+ x/=length;
+ z/=length;
 
  const speed=DATA[selected].speed*.34;
- let dx=x*speed*dt;
- let dz=z*speed*dt;
 
- // 핵심 수정: 벽 충돌을 검사한 뒤 이동
+ const dx=x*speed*dt;
+ const dz=z*speed*dt;
+
+ // 벽 충돌 검사 후 이동
  moveWithCollision(hero.position,dx,dz);
 
- // 개 돌진도 벽 충돌 검사
+ // 강아지 돌진에도 충돌 검사 적용
  if(dogDash>0){
   const forward=new THREE.Vector3(
-   Math.sin(hero.rotation.y),0,Math.cos(hero.rotation.y)
+   Math.sin(hero.rotation.y),0,
+   Math.cos(hero.rotation.y)
   );
+
   const dashStep=Math.min(dogDash,dt*5);
+
   moveWithCollision(
    hero.position,
    forward.x*dashStep,
    forward.z*dashStep
   );
+
   dogDash-=dashStep;
  }
 
@@ -875,14 +1252,17 @@ function updatePlayer(dt,time){
 
  if(velocityLength>.0001){
   const targetYaw=Math.atan2(dx,dz);
+
   let diff=Math.atan2(
    Math.sin(targetYaw-hero.rotation.y),
    Math.cos(targetYaw-hero.rotation.y)
   );
+
   hero.rotation.y+=diff*(1-Math.exp(-13*dt));
  }
 
  walkTime+=dt*(moving?9:2);
+
  const u=hero.userData;
  const swing=moving?Math.sin(walkTime)*.55:0;
 
@@ -890,14 +1270,20 @@ function updatePlayer(dt,time){
  u.legs[1].rotation.x=-swing;
  u.arms[0].rotation.x=-swing*.7;
  u.arms[1].rotation.x=swing*.7;
- u.body.position.y=Math.abs(Math.sin(walkTime*2))*.035*(moving?1:0);
+
+ u.body.position.y=
+  Math.abs(Math.sin(walkTime*2))*.035*(moving?1:0);
 }
 
-// 메인 루프
+// =====================================
+// 메인 게임 루프
+// =====================================
+
 const clock=new THREE.Clock();
 
 function animate(){
  requestAnimationFrame(animate);
+
  const dt=Math.min(clock.getDelta(),.05);
  const time=performance.now();
 
@@ -906,19 +1292,42 @@ function animate(){
   updateAI(dt);
   updateCubes(dt,time);
 
+  // 독구름 업데이트
+  updatePoison(dt);
+
   camera.position.lerp(
-   new THREE.Vector3(hero.position.x,25,hero.position.z+7),
+   new THREE.Vector3(
+    hero.position.x,
+    25,
+    hero.position.z+7
+   ),
    1-Math.exp(-4*dt)
   );
-  camera.lookAt(hero.position.x,0,hero.position.z);
 
-  $('hp').style.width=Math.max(0,hp/maxHp*100)+'%';
+  camera.lookAt(
+   hero.position.x,
+   0,
+   hero.position.z
+  );
+
+  $('hp').style.width=
+   Math.max(0,hp/maxHp*100)+'%';
+
   $('stats').textContent=
    `HP ${Math.ceil(Math.max(0,hp))}/${maxHp} · SDG 큐브 ${power}개 · 공격력 +${power} · 남은 상대 ${enemies.filter(e=>!e.dead).length}명`;
 
-  if(selected==='bear')$('ult').innerHTML='땅 구르기<br>Q';
-  if(selected==='cat')$('ult').innerHTML='두 개의 목숨<br>Q';
-  if(selected==='dog')$('ult').innerHTML=time<ultimateUntil?'광견 모드!':'광견 모드<br>Q';
+  if(selected==='bear'){
+   $('ult').innerHTML='땅 구르기<br>Q';
+  }
+
+  if(selected==='cat'){
+   $('ult').innerHTML='두 개의 목숨<br>Q';
+  }
+
+  if(selected==='dog'){
+   $('ult').innerHTML=
+    time<ultimateUntil?'광견 모드!':'광견 모드<br>Q';
+  }
  }
 
  updateEffects(dt);
@@ -929,6 +1338,7 @@ camera.position.set(0,25,7);
 camera.lookAt(0,0,0);
 animate();
 
+// 화면 크기 변경
 window.addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
