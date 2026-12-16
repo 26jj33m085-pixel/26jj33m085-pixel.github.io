@@ -36,26 +36,26 @@ button{font:inherit}
 <body>
 
 <div id="menu">
-<div class="panel">
-<h1>🐾 ANIMAL ARENA</h1>
-<div class="sub">둥글고 매끄러운 3D 피규어 스타일</div>
-<div id="choices">
-<button class="choice selected" data-kind="bear"><span class="emoji">🐻</span><b>곰</b><small>HP 150 · 공격 10<br>땅 구르기</small></button>
-<button class="choice" data-kind="cat"><span class="emoji">🐱</span><b>고양이</b><small>HP 70 · 공격 7<br>두 개의 목숨</small></button>
-<button class="choice" data-kind="dog"><span class="emoji">🐶</span><b>개</b><small>HP 100 · 공격 6<br>광견 모드</small></button>
-</div>
-<button class="start" id="start">전투 시작</button>
-<div class="note">
-WASD 이동 · 마우스 조준 · 클릭/Space 공격 · Q 궁극기<br>
-싱글플레이 프로토타입 · 온라인 멀티플레이는 별도 서버가 필요합니다.
-</div>
-</div>
+ <div class="panel">
+  <h1>🐾 ANIMAL ARENA</h1>
+  <div class="sub">둥글고 매끄러운 3D 피규어 스타일</div>
+  <div id="choices">
+   <button class="choice selected" data-kind="bear"><span class="emoji">🐻</span><b>곰</b><small>HP 150 · 공격 10<br>땅 구르기</small></button>
+   <button class="choice" data-kind="cat"><span class="emoji">🐱</span><b>고양이</b><small>HP 70 · 공격 7<br>두 개의 목숨</small></button>
+   <button class="choice" data-kind="dog"><span class="emoji">🐶</span><b>개</b><small>HP 100 · 공격 6<br>광견 모드</small></button>
+  </div>
+  <button class="start" id="start">전투 시작</button>
+  <div class="note">
+   WASD 이동 · 마우스 조준 · 클릭/Space 공격 · Q 궁극기<br>
+   싱글플레이 프로토타입 · 온라인 멀티플레이는 별도 서버가 필요합니다.
+  </div>
+ </div>
 </div>
 
 <div id="hud">
-<b id="name"></b>
-<div id="bar"><div id="hp"></div></div>
-<span id="stats"></span>
+ <b id="name"></b>
+ <div id="bar"><div id="hp"></div></div>
+ <span id="stats"></span>
 </div>
 <div id="help">WASD 이동 · 마우스 조준<br>클릭 / Space 공격 · Q 궁극기</div>
 <button id="ult">궁극기<br>Q</button>
@@ -136,57 +136,59 @@ function capsule(g,m,p,r=.17,l=.4){
  return o;
 }
 
-// 넓어진 전장: 기존 46x46에서 100x100
-let floor=new T.Mesh(
- new T.BoxGeometry(100,.8,100),M(0xd98f69)
-);
+// 넓은 전장
+let floor=new T.Mesh(new T.BoxGeometry(100,.8,100),M(0xd98f69));
 floor.position.y=-.5;
 floor.receiveShadow=true;
 scene.add(floor);
 
-let rim=new T.Mesh(
- new T.BoxGeometry(100,.35,100),M(0xb85f4b)
-);
+let rim=new T.Mesh(new T.BoxGeometry(100,.35,100),M(0xb85f4b));
 rim.position.y=-.05;
 scene.add(rim);
 
-// 장애물의 위치와 크기를 충돌 판정에도 등록
+// 벽 생성 및 충돌 판정 등록
 function block(x,z,w,d,h=1.5){
  obstacles.push({x,z,hx:w/2+.38,hz:d/2+.38});
 
- let o=new T.Mesh(
-  new T.BoxGeometry(w,h,d),M(0xa94f42)
- );
+ let o=new T.Mesh(new T.BoxGeometry(w,h,d),M(0xa94f42));
  o.position.set(x,h/2-.1,z);
  o.castShadow=true;
  o.receiveShadow=true;
  scene.add(o);
 
- let top=new T.Mesh(
-  new T.BoxGeometry(w+.08,.12,d+.08),M(0xc66b55)
- );
+ let top=new T.Mesh(new T.BoxGeometry(w+.08,.12,d+.08),M(0xc66b55));
  top.position.set(x,h-.1,z);
  scene.add(top);
 }
 
+// 부시 생성
 function bush(x,z,w=2.4,d=2){
  let g=new T.Group();
- let m=M(0xd8b943);
- for(let i=0;i<18;i++){
-  let a=new T.Mesh(new T.ConeGeometry(.16,.75,5),m);
+ const colors=[0x267b35,0x318b3d,0x206b30,0x3b9842];
+
+ // 부시를 구성하는 잎을 늘려 더 풍성하게 표현
+ for(let i=0;i<28;i++){
+  let m=M(colors[i%colors.length]);
+  let a=new T.Mesh(
+   new T.ConeGeometry(.22+Math.random()*.12,.65+Math.random()*.35,6),
+   m
+  );
+
   a.position.set(
    (Math.random()-.5)*w,
-   .35+Math.random()*.2,
+   .3+Math.random()*.25,
    (Math.random()-.5)*d
   );
   a.rotation.z=(Math.random()-.5)*.45;
+  a.castShadow=true;
   g.add(a);
  }
+
  g.position.set(x,0,z);
  scene.add(g);
 }
 
-// 기존 장애물
+// 기존 중앙 장애물
 block(-9,-6,3,2);
 block(-2,-8,2.5,2);
 block(7,-7,3,2);
@@ -202,18 +204,18 @@ block(0,49,100,1.5,3);
 block(-49,0,1.5,100,3);
 block(49,0,1.5,100,3);
 
-// 기존 수풀과 추가 구역
+// 기존 수풀
 bush(-5,-7,3,2);
 bush(4,-6,2.5,2);
 bush(8,6,3,2.5);
 bush(-9,1,2,3);
 bush(5,1,2.5,2);
-
 bush(-24,-18,4,3);
 bush(22,-24,4,3);
 bush(-28,20,4,3);
 bush(28,24,4,3);
 
+// 기존 외곽 벽
 block(-22,-2,3,5);
 block(20,8,5,2);
 block(25,-12,2,5);
@@ -221,7 +223,37 @@ block(-18,24,5,2);
 block(12,28,3,5);
 block(0,-28,5,2);
 
-// 캐릭터
+// 추가 벽 - 중앙과 외곽에 분산 배치
+block(-15,-15,7,1.8);
+block(-5,-19,1.8,7);
+block(10,-17,8,1.8);
+block(18,-7,1.8,7);
+block(-16,1,1.8,8);
+block(14,15,8,1.8);
+block(3,20,1.8,7);
+block(-10,18,7,1.8);
+block(-31,-5,2,9);
+block(32,5,2,9);
+block(29,-25,8,1.8);
+block(-29,27,8,1.8);
+block(0,34,12,1.8);
+block(0,-39,12,1.8);
+
+// 추가 부시 구역
+bush(-12,-11,3.5,2.8);
+bush(-2,-14,3,3.5);
+bush(6,-12,3.5,2.8);
+bush(14,-1,3,3.5);
+bush(-12,5,3.5,3);
+bush(8,11,3.5,3);
+bush(20,19,4,3);
+bush(-22,14,4,3);
+bush(-34,-20,4,3);
+bush(35,22,4,3);
+bush(18,-34,4,3);
+bush(-18,35,4,3);
+
+// 캐릭터 생성
 function animal(k){
  let d=D[k],g=new T.Group();
  let fur=M(d[5]),cream=M(d[6]);
@@ -250,6 +282,7 @@ function animal(k){
  }
 
  let arms=[],legs=[];
+
  for(let x of [-.68,.68]){
   let pivot=new T.Group();
   pivot.position.set(x,1.35,.03);
@@ -281,10 +314,12 @@ function animal(k){
    e.position.set(x,.69,-.03);
    e.castShadow=true;
    head.add(e);
+
    let inn=new T.Mesh(new T.ConeGeometry(.12,.34,24),pink);
    inn.position.set(x,.71,.11);
    head.add(inn);
   }
+
   let t=ball(torso,fur,[.73,.72,-.24],[.16,.58,.16]);
   t.rotation.z=-.55;
  }
@@ -294,6 +329,7 @@ function animal(k){
    let e=ball(head,M(0x805537),[x,.21,-.12],[.19,.43,.17]);
    e.rotation.z=x*.5;
   }
+
   ball(head,cream,[0,-.11,.61],[.31,.22,.24]);
   let t=ball(torso,fur,[0,1.08,-.65],[.13,.4,.13]);
   t.rotation.x=-.6;
@@ -311,14 +347,14 @@ function animal(k){
  return g;
 }
 
-// 캐릭터와 장애물의 충돌 판정
+// 캐릭터와 장애물 충돌
 function resolveCollisions(pos,radius=.58){
  pos.x=T.MathUtils.clamp(pos.x,-47.9+radius,47.9-radius);
  pos.z=T.MathUtils.clamp(pos.z,-47.9+radius,47.9-radius);
 
  for(const o of obstacles){
-  const minX=o.x-o.hx, maxX=o.x+o.hx;
-  const minZ=o.z-o.hz, maxZ=o.z+o.hz;
+  const minX=o.x-o.hx,maxX=o.x+o.hx;
+  const minZ=o.z-o.hz,maxZ=o.z+o.hz;
 
   const qx=T.MathUtils.clamp(pos.x,minX,maxX);
   const qz=T.MathUtils.clamp(pos.z,minZ,maxZ);
@@ -350,7 +386,7 @@ function resolveCollisions(pos,radius=.58){
  pos.z=T.MathUtils.clamp(pos.z,-47.9+radius,47.9-radius);
 }
 
-// 공격 경로에 장애물이 있는지 검사
+// 공격 경로 장애물 검사
 function segmentBlocked(a,b){
  for(const o of obstacles){
   const minX=o.x-o.hx-.12,maxX=o.x+o.hx+.12;
@@ -480,7 +516,7 @@ function say(t){
  setTimeout(()=>$('msg').textContent='',1200);
 }
 
-// 조준선과 마우스가 가리키는 목표 표시
+// 조준선
 function createAimGuide(){
  const mat=new T.LineBasicMaterial({
   color:0xfff4b0,transparent:true,opacity:.9
@@ -530,7 +566,7 @@ function updateAimGuide(){
  aimTarget.position.set(aimPoint.x,.1,aimPoint.z);
 }
 
-// 마우스 위치를 바닥에 투영해 조준 방향 계산
+// 마우스 조준 방향
 function updateAim(){
  if(!hero)return;
 
@@ -595,7 +631,7 @@ function start(){
 
 $('start').onclick=start;
 
-// 공격
+// 일반 공격
 function attack(){
  if(!started)return;
 
@@ -727,14 +763,14 @@ function loop(){
 
   if(!moving)velocity.multiplyScalar(Math.exp(-3*dt));
 
-  // 축별 충돌 처리: 벽에 닿으면 통과하지 않고 옆으로 미끄러짐
+  // 벽 충돌: 벽을 통과하지 않고 옆으로 이동
   hpos.x+=velocity.x*dt;
   resolveCollisions(hpos);
 
   hpos.z+=velocity.z*dt;
   resolveCollisions(hpos);
 
-  // 강아지 돌진도 장애물 충돌 적용
+  // 강아지 돌진
   if(kind==='dog'&&dogLunge.lengthSq()>.01){
    let step=dogLunge.clone().multiplyScalar(dt*5.5);
 
@@ -864,7 +900,7 @@ function loop(){
    }
   }
 
-  // 카메라 시야와 높이는 기존 값 유지
+  // 카메라 시야와 높이 유지
   let cam=hpos.clone().add(new T.Vector3(0,23,7.5));
 
   camera.position.lerp(
@@ -875,7 +911,6 @@ function loop(){
   camera.lookAt(hpos.x,0,hpos.z);
   camera.updateMatrixWorld();
 
-  // 카메라 갱신 후 조준 방향 계산
   updateAim();
   updateAimGuide();
 
