@@ -1,31 +1,62 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>ANIMAL ARENA</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#9bd8e9;font-family:system-ui;color:white}
+body{margin:0;overflow:hidden;background:#d98f69;font-family:Arial,sans-serif}
 canvas{display:block}
-#menu{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:linear-gradient(145deg,#12263b,#34566a)}
-.panel{width:min(720px,94vw);padding:24px;border-radius:24px;background:#102033ed;text-align:center;border:1px solid #7894a5}
-h1{font-size:clamp(36px,7vw,58px);color:#ffd16c;margin:0}
-.sub{color:#cbd9df}
-#choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
-.choice{background:#29465a;color:white;border:2px solid #617f92;border-radius:16px;padding:12px 5px;cursor:pointer}
-.choice.selected{border-color:#ffd16c;background:#3c5d70}
-.emoji{font-size:44px;display:block}
-.choice small{display:block;line-height:1.6;color:#d6e2e8}
-button{font:inherit}
-.start{background:#ffd16c;border:0;border-radius:12px;padding:13px 30px;font-weight:900;cursor:pointer}
-.note{font-size:12px;color:#c0d0d9;line-height:1.6;margin-top:15px}
-#hud{display:none;position:fixed;top:14px;left:14px;background:#102033dc;padding:12px;border-radius:12px;min-width:210px}
-#bar{height:14px;background:#48515b;border-radius:20px;overflow:hidden;margin:7px 0}
-#hp{height:100%;background:#5ce18a;width:100%}
-#help{display:none;position:fixed;bottom:12px;left:12px;background:#102033dc;padding:10px;border-radius:10px;font-size:13px;line-height:1.6}
-#ult{display:none;position:fixed;bottom:20px;right:20px;width:88px;height:88px;border-radius:50%;border:3px solid #ffe7a8;background:#ffd16c;font-weight:900;cursor:pointer}
-#msg{position:fixed;top:40%;left:0;right:0;text-align:center;font-size:28px;font-weight:900;text-shadow:0 3px 8px #000}
+#menu{
+ position:fixed;inset:0;z-index:10;
+ display:flex;align-items:center;justify-content:center;
+ background:linear-gradient(140deg,#172c43,#476b78);
+ color:white;text-align:center
+}
+.panel{
+ width:min(680px,94vw);padding:28px;
+ border-radius:25px;background:#142a3bea;
+ border:2px solid #718b9b
+}
+h1{font-size:clamp(38px,7vw,64px);color:#ffd16c;margin:0}
+.sub{color:#d6e1e8;margin:8px}
+#choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}
+.choice{
+ padding:14px 5px;border:2px solid #718b9b;
+ background:#29465a;color:white;border-radius:16px;
+ cursor:pointer;font-size:16px
+}
+.choice.selected{border-color:#ffd16c;background:#405f70}
+.emoji{font-size:42px;display:block;margin-bottom:5px}
+.choice small{display:block;line-height:1.7;margin-top:5px}
+#start{
+ background:#ffd16c;border:0;border-radius:12px;
+ padding:14px 38px;font-weight:bold;font-size:18px;cursor:pointer
+}
+#hud{
+ display:none;position:fixed;top:12px;left:12px;
+ padding:13px 16px;background:#142a3be8;
+ color:white;border-radius:12px;min-width:230px;z-index:5
+}
+#bar{height:13px;background:#444;border-radius:20px;margin:8px 0;overflow:hidden}
+#hp{height:100%;width:100%;background:#55dc83}
+#help{
+ display:none;position:fixed;bottom:12px;left:12px;
+ background:#142a3be8;color:white;padding:10px 14px;
+ border-radius:10px;font-size:13px;line-height:1.7;z-index:5
+}
+#ult{
+ display:none;position:fixed;right:20px;bottom:20px;
+ width:90px;height:90px;border-radius:50%;
+ border:3px solid white;background:#ffd16c;
+ font-weight:bold;cursor:pointer;z-index:5
+}
+#message{
+ position:fixed;top:35%;left:0;right:0;text-align:center;
+ color:white;font-size:28px;font-weight:bold;
+ text-shadow:0 3px 6px black;pointer-events:none;z-index:8
+}
 </style>
 </head>
 <body>
@@ -33,7 +64,7 @@ button{font:inherit}
 <div id="menu">
  <div class="panel">
   <h1>🐾 ANIMAL ARENA</h1>
-  <div class="sub">둥글고 매끄러운 3D 피규어 스타일</div>
+  <div class="sub">동물들의 생존 전투가 시작된다!</div>
   <div id="choices">
    <button class="choice selected" data-kind="bear">
     <span class="emoji">🐻</span><b>곰</b>
@@ -48,43 +79,31 @@ button{font:inherit}
     <small>HP 100 · 공격 6<br>광견 모드</small>
    </button>
   </div>
-  <button class="start" id="start">전투 시작</button>
-  <div class="note">
-   WASD 이동 · 위에서 내려다보는 시점 · 클릭/Space 공격 · Q 궁극기<br>
-   9명의 AI와 함께하는 생존 전투
-  </div>
+  <button id="start">전투 시작</button>
+  <p>WASD 이동 · 마우스 클릭 / Space 공격 · Q 궁극기</p>
+  <small>9명의 AI와 함께하는 생존 전투</small>
  </div>
 </div>
 
 <div id="hud">
- <b id="name"></b>
+ <b id="playerName">동물</b>
  <div id="bar"><div id="hp"></div></div>
- <span id="stats"></span>
+ <div id="stats"></div>
 </div>
-
-<div id="help">WASD 이동 · 탑다운 카메라<br>클릭 / Space 공격 · Q 궁극기</div>
+<div id="help">WASD 이동<br>마우스 클릭 / Space 공격<br>Q 궁극기</div>
 <button id="ult">궁극기<br>Q</button>
-<div id="msg"></div>
+<div id="message"></div>
 
 <script type="module">
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const $=x=>document.getElementById(x);
+const $=id=>document.getElementById(id);
 
-const D={
- bear:['곰',150,10,2,3,0x9a603b,0xe9cda5],
- cat:['고양이',70,7,6,20,0xe7a044,0xffe0b0],
- dog:['개',100,6,9,15,0xc9955b,0xf1d7ad]
+const DATA={
+ bear:{name:'곰',hp:150,damage:10,speed:3,color:0x9a603b,cream:0xe9cda5},
+ cat:{name:'고양이',hp:70,damage:7,speed:20,color:0xe7a044,cream:0xffe0b0},
+ dog:{name:'개',hp:100,damage:6,speed:15,color:0xc9955b,cream:0xf1d7ad}
 };
-
-let kind='bear',keys={},yaw=0,pitch=.2,hero;
-let hpos=new T.Vector3(-4,0,0);
-let velocity=new T.Vector3();
-let hp=100,revived=false,ultEnd=0,ultReady=0,lastAttack=0;
-let attackAnimUntil=0,attackStart=0;
-let dogLunge=new T.Vector3();
-let started=false,enemies=[],obstacles=[];
-let sdgCubes=[],playerPower=0,playerMaxHp=100;
 
 const SDG=[
  ['빈곤 종식',0xe5243b],
@@ -104,85 +123,74 @@ const SDG=[
  ['목표 달성 파트너십',0x19486a]
 ];
 
-document.querySelectorAll('.choice').forEach(b=>{
- b.onclick=()=>{
-  document.querySelectorAll('.choice').forEach(x=>x.classList.remove('selected'));
-  b.classList.add('selected');
-  kind=b.dataset.kind;
- };
-});
+let selected='bear';
+let started=false;
+let hero=null;
+let enemies=[];
+let cubes=[];
+let obstacles=[];
+let effects=[];
+let keys={};
+let hp=100,maxHp=100,power=0;
+let revived=false;
+let ultimateUntil=0,ultimateCooldown=0;
+let lastAttack=0;
+let dogDash=0;
+let walkTime=0;
 
-const scene=new T.Scene();
-scene.background=new T.Color(0xd98f69);
-scene.fog=new T.Fog(0xd98f69,85,155);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xd98f69);
+scene.fog=new THREE.Fog(0xd98f69,75,150);
 
-const camera=new T.PerspectiveCamera(48,innerWidth/innerHeight,.1,220);
-
-const renderer=new T.WebGLRenderer({antialias:true});
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,250);
+const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
-renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new T.HemisphereLight(0xffffff,0x71806a,2));
+scene.add(new THREE.HemisphereLight(0xffffff,0x77836a,2));
+const sunlight=new THREE.DirectionalLight(0xffffff,2.2);
+sunlight.position.set(-15,25,15);
+sunlight.castShadow=true;
+sunlight.shadow.mapSize.set(2048,2048);
+scene.add(sunlight);
 
-let sun=new T.DirectionalLight(0xffffff,2.4);
-sun.position.set(-9,18,11);
-sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
-scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.78});
 
-const M=c=>new T.MeshStandardMaterial({color:c,roughness:.78});
-
-function ball(g,m,p,s){
- let o=new T.Mesh(new T.SphereGeometry(1,32,24),m);
- o.position.set(...p);
- o.scale.set(...s);
- o.castShadow=true;
- o.receiveShadow=true;
- g.add(o);
- return o;
-}
-
-function capsule(g,m,p,r=.17,l=.4){
- let o=new T.Mesh(new T.CapsuleGeometry(r,l,8,16),m);
- o.position.set(...p);
- o.castShadow=true;
- g.add(o);
- return o;
-}
-
-// 맵
-let floor=new T.Mesh(
- new T.BoxGeometry(120,.8,120),
- M(0xd98f69)
+const floor=new THREE.Mesh(
+ new THREE.BoxGeometry(120,.8,120),mat(0xd99f70)
 );
 floor.position.y=-.5;
 floor.receiveShadow=true;
 scene.add(floor);
 
-let rim=new T.Mesh(
- new T.BoxGeometry(120,.35,120),
- M(0xb85f4b)
-);
-rim.position.y=-.05;
-scene.add(rim);
+// 장식 테두리
+const borderMat=mat(0xb85f4b);
+for(let i=-54;i<=54;i+=12){
+ for(const z of [-60,60]){
+  const b=new THREE.Mesh(new THREE.BoxGeometry(5,1,2),borderMat);
+  b.position.set(i,0,z);scene.add(b);
+ }
+ for(const x of [-60,60]){
+  const b=new THREE.Mesh(new THREE.BoxGeometry(2,1,5),borderMat);
+  b.position.set(x,0,i);scene.add(b);
+ }
+}
 
-// 벽 생성
-function block(x,z,w,d,h=1.5){
- let o=new T.Mesh(
-  new T.BoxGeometry(w,h,d),
-  M(0xa94f42)
+// 벽
+function addWall(x,z,w,d,h=1.8){
+ const wall=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),mat(0xa94f42)
  );
- o.position.set(x,h/2-.1,z);
- o.castShadow=true;
- o.receiveShadow=true;
- scene.add(o);
+ wall.position.set(x,h/2-.1,z);
+ wall.castShadow=true;
+ wall.receiveShadow=true;
+ scene.add(wall);
 
- let top=new T.Mesh(
-  new T.BoxGeometry(w+.08,.12,d+.08),
-  M(0xc66b55)
+ const top=new THREE.Mesh(
+  new THREE.BoxGeometry(w+.08,.13,d+.08),mat(0xc66b55)
  );
  top.position.set(x,h-.1,z);
  scene.add(top);
@@ -190,1251 +198,738 @@ function block(x,z,w,d,h=1.5){
  obstacles.push({x,z,hx:w/2,hz:d/2});
 }
 
-// 수풀 생성
-function bush(x,z,w=2.4,d=2){
- let g=new T.Group();
- let m=M(0xd8b943);
-
+// 수풀
+function addBush(x,z,w=3,d=2){
+ const group=new THREE.Group();
+ const green=mat(0x4d9b3e);
  for(let i=0;i<18;i++){
-  let a=new T.Mesh(
-   new T.ConeGeometry(.16,.75,5),
-   m
+  const leaf=new THREE.Mesh(
+   new THREE.ConeGeometry(.22,.8,6),green
   );
-
-  a.position.set(
+  leaf.position.set(
    (Math.random()-.5)*w,
-   .35+Math.random()*.2,
+   .35+Math.random()*.15,
    (Math.random()-.5)*d
   );
-
-  a.rotation.z=(Math.random()-.5)*.45;
-  g.add(a);
+  group.add(leaf);
  }
-
- g.position.set(x,0,z);
- scene.add(g);
+ group.position.set(x,0,z);
+ scene.add(group);
 }
 
-// 중앙 장애물
-block(-9,-6,3,2);
-block(-2,-8,2.5,2);
-block(7,-7,3,2);
-block(9,2,2,3);
-block(-7,7,4,2);
-block(1,8,3,2);
-block(-1,1,5,2);
-block(2,3,2,4);
+// 중앙 맵 구조
+[
+ [-9,-6,3,2],[-2,-8,2.5,2],[7,-7,3,2],
+ [9,2,2,3],[-7,7,4,2],[1,8,3,2],
+ [-1,1,5,2],[2,3,2,4],
+ [-13,-3,2,7],[-7,-13,6,2],[5,-13,6,2],
+ [13,-3,2,7],[-12,9,2,6],[11,10,2,6],
+ [-4,15,7,2],[5,4,2,5],[-5,3,2,5],
+ [-18,4,3,2],[18,-7,3,2],[-17,-16,2,4],
+ [17,16,2,4],
+ [-24,-22,4,2],[-14,-30,3,3],[2,-27,5,2],
+ [20,-24,3,4],[34,-15,4,2],[-35,-5,3,5],
+ [-25,12,4,2],[-15,29,5,2],[4,25,3,4],
+ [22,30,4,2],[37,18,3,5],[29,4,5,2],
+ [15,-39,4,2],[-5,40,5,2],[-38,31,3,4],
+ [-32,-1,2,5],[-24,19,5,2],[-41,32,4,2],
+ [32,0,2,5],[24,19,5,2],[41,32,4,2]
+].forEach(v=>addWall(...v));
 
-bush(-5,-7,3,2);
-bush(4,-6,2.5,2);
-bush(8,6,3,2.5);
-bush(-9,1,2,3);
-bush(5,1,2.5,2);
+// 수풀 배치
+[
+ [-5,-7,3,2],[4,-6,2.5,2],[8,6,3,2.5],[-9,1,2,3],[5,1,2.5,2],
+ [-30,-28,4,3],[-18,-18,3,3],[10,-30,4,3],[29,-29,4,3],
+ [40,-2,3,4],[-40,12,3,4],[-29,27,4,3],[-5,33,3,4],
+ [12,39,4,3],[31,27,4,3],[-28,-7,7,5],[-36,-18,6,5],
+ [-27,8,7,5],[-37,23,6,6],[-22,30,7,5],[-43,0,5,7],
+ [28,-8,7,5],[37,-20,6,5],[27,9,7,5],[38,23,6,6],
+ [22,31,7,5],[43,1,5,7]
+].forEach(v=>addBush(...v));
 
-// 맵 확장
-block(-24,-22,4,2);
-block(-14,-30,3,3);
-block(2,-27,5,2);
-block(20,-24,3,4);
-block(34,-15,4,2);
-block(-35,-5,3,5);
-block(-25,12,4,2);
-block(-15,29,5,2);
-block(4,25,3,4);
-block(22,30,4,2);
-block(37,18,3,5);
-block(29,4,5,2);
-block(15,-39,4,2);
-block(-5,40,5,2);
-block(-38,31,3,4);
-
-bush(-30,-28,4,3);
-bush(-18,-18,3,3);
-bush(10,-30,4,3);
-bush(29,-29,4,3);
-bush(40,-2,3,4);
-bush(-40,12,3,4);
-bush(-29,27,4,3);
-bush(-5,33,3,4);
-bush(12,39,4,3);
-bush(31,27,4,3);
-bush(39,38,3,3);
-
-// 중앙 교전 구역
-block(-13,-3,2,7);
-block(-7,-13,6,2);
-block(5,-13,6,2);
-block(13,-3,2,7);
-block(-12,9,2,6);
-block(11,10,2,6);
-block(-4,15,7,2);
-block(5,4,2,5);
-block(-5,3,2,5);
-block(-18,4,3,2);
-block(18,-7,3,2);
-block(-17,-16,2,4);
-block(17,16,2,4);
-
-// 왼쪽 수풀 구역
-bush(-28,-7,7,5);
-bush(-36,-18,6,5);
-bush(-27,8,7,5);
-bush(-37,23,6,6);
-bush(-22,30,7,5);
-bush(-43,0,5,7);
-
-block(-32,-1,2,5);
-block(-24,19,5,2);
-block(-41,32,4,2);
-
-// 오른쪽 수풀 구역
-bush(28,-8,7,5);
-bush(37,-20,6,5);
-bush(27,9,7,5);
-bush(38,23,6,6);
-bush(22,31,7,5);
-bush(43,1,5,7);
-
-block(32,0,2,5);
-block(24,19,5,2);
-block(41,32,4,2);
-
-// 외곽 테두리
-for(let x=-48;x<=48;x+=12){
- if(Math.abs(x)>18){
-  block(x,-49,5,2,.9);
-  block(x,49,5,2,.9);
- }
-}
-
-for(let z=-36;z<=36;z+=12){
- block(-49,z,2,5,.9);
- block(49,z,2,5,.9);
-}
-
-bush(-45,-43,5,4);
-bush(45,-43,5,4);
-bush(-45,43,5,4);
-bush(45,43,5,4);
-
-// 장식 바위
-function rock(x,z,s=1){
- let a=new T.Mesh(
-  new T.DodecahedronGeometry(s,0),
-  M(0x8b6652)
+// 캐릭터 생성
+function sphere(parent,material,pos,scale){
+ const mesh=new THREE.Mesh(
+  new THREE.SphereGeometry(1,24,18),material
  );
-
- a.position.set(x,s*.55,z);
- a.scale.set(1,.7,.85);
- a.rotation.y=(x+z)*.13;
- a.castShadow=true;
- scene.add(a);
+ mesh.position.set(...pos);
+ mesh.scale.set(...scale);
+ mesh.castShadow=true;
+ parent.add(mesh);
+ return mesh;
 }
 
-for(let [x,z,s] of [
- [-46,-30,1.3],[-43,35,1.5],
- [46,-31,1.4],[43,36,1.5],
- [-20,-43,1.2],[20,44,1.3],
- [-2,-48,1],[2,48,1]
-])rock(x,z,s);
+function makeAnimal(kind){
+ const data=DATA[kind];
+ const group=new THREE.Group();
+ const fur=mat(data.color);
+ const cream=mat(data.cream);
+ const dark=mat(0x342b29);
+ const white=mat(0xffffff);
+ const eye=mat(0x263c4a);
+ const pink=mat(0xe98e91);
+
+ const body=new THREE.Group();
+ group.add(body);
+
+ sphere(body,fur,[0,1.03,0],[.72,.82,.62]);
+ sphere(body,cream,[0,.98,.53],[.46,.52,.15]);
+
+ const head=new THREE.Group();
+ head.position.set(0,1.78,.08);
+ body.add(head);
+
+ sphere(head,fur,[0,.16,0],[.59,.57,.54]);
+ sphere(head,cream,[0,-.06,.43],[.38,.27,.24]);
+ sphere(head,dark,[0,-.02,.68],[.1,.07,.07]);
+
+ for(const x of [-.23,.23]){
+  sphere(head,white,[x,.24,.46],[.11,.13,.07]);
+  sphere(head,eye,[x,.24,.52],[.055,.08,.035]);
+ }
+
+ if(kind==='bear'){
+  for(const x of [-.39,.39]){
+   sphere(head,fur,[x,.59,-.05],[.22,.23,.19]);
+   sphere(head,cream,[x,.59,.1],[.11,.12,.06]);
+  }
+ }
+ if(kind==='cat'){
+  for(const x of [-.35,.35]){
+   const ear=new THREE.Mesh(new THREE.ConeGeometry(.22,.55,24),fur);
+   ear.position.set(x,.65,-.02);
+   head.add(ear);
+   const inner=new THREE.Mesh(new THREE.ConeGeometry(.11,.34,20),pink);
+   inner.position.set(x,.67,.1);
+   head.add(inner);
+  }
+ }
+ if(kind==='dog'){
+  for(const x of [-.4,.4]){
+   const ear=sphere(head,mat(0x805537),[x,.18,-.12],[.18,.4,.17]);
+   ear.rotation.z=x*.4;
+  }
+ }
+
+ const arms=[],legs=[];
+ for(const x of [-.65,.65]){
+  const pivot=new THREE.Group();
+  pivot.position.set(x,1.35,0);
+  body.add(pivot);
+  sphere(pivot,fur,[0,-.32,0],[.19,.35,.19]);
+  sphere(pivot,fur,[0,-.52,.08],[.2,.18,.2]);
+  arms.push(pivot);
+ }
+ for(const x of [-.36,.36]){
+  const pivot=new THREE.Group();
+  pivot.position.set(x,.48,0);
+  body.add(pivot);
+  sphere(pivot,fur,[0,-.2,0],[.19,.3,.19]);
+  sphere(pivot,cream,[0,-.32,.14],[.22,.12,.25]);
+  legs.push(pivot);
+ }
+
+ const shadow=new THREE.Mesh(
+  new THREE.CircleGeometry(.8,24),
+  new THREE.MeshBasicMaterial({color:0x24372a,transparent:true,opacity:.2})
+ );
+ shadow.rotation.x=-Math.PI/2;
+ shadow.position.y=.025;
+ group.add(shadow);
+
+ group.userData={body,head,arms,legs};
+ return group;
+}
+
+// 벽 충돌: 캐릭터 크기만큼 여유 공간 확보
+const PLAYER_RADIUS=.58;
+
+function collides(x,z,r=PLAYER_RADIUS){
+ for(const o of obstacles){
+  if(
+   x>o.x-o.hx-r &&
+   x<o.x+o.hx+r &&
+   z>o.z-o.hz-r &&
+   z<o.z+o.hz+r
+  )return true;
+ }
+ return false;
+}
+
+// X축과 Z축을 따로 검사해 벽을 따라 이동
+function moveWithCollision(pos,dx,dz,r=PLAYER_RADIUS){
+ let nx=pos.x+dx;
+ let nz=pos.z;
+
+ if(!collides(nx,nz,r))pos.x=nx;
+
+ nx=pos.x;
+ nz=pos.z+dz;
+
+ if(!collides(nx,nz,r))pos.z=nz;
+
+ pos.x=THREE.MathUtils.clamp(pos.x,-58,58);
+ pos.z=THREE.MathUtils.clamp(pos.z,-58,58);
+}
+
+// 시작 지점이 벽 안에 들어가지 않도록 확인
+function safeSpawn(x,z){
+ if(!collides(x,z))return new THREE.Vector3(x,0,z);
+
+ for(let radius=2;radius<20;radius+=2){
+  for(let a=0;a<Math.PI*2;a+=Math.PI/8){
+   const nx=x+Math.cos(a)*radius;
+   const nz=z+Math.sin(a)*radius;
+   if(!collides(nx,nz))return new THREE.Vector3(nx,0,nz);
+  }
+ }
+ return new THREE.Vector3(-8,0,-5);
+}
 
 // SDG 큐브 라벨
-function cubeLabelSprite(goal){
- const [label,color]=SDG[goal];
+function makeLabel(index){
  const canvas=document.createElement('canvas');
-
- canvas.width=256;
- canvas.height=256;
-
+ canvas.width=256;canvas.height=256;
  const ctx=canvas.getContext('2d');
+ const [name,color]=SDG[index];
 
  ctx.fillStyle='#'+color.toString(16).padStart(6,'0');
  ctx.fillRect(0,0,256,256);
-
  ctx.strokeStyle='white';
- ctx.lineWidth=10;
- ctx.strokeRect(7,7,242,242);
+ ctx.lineWidth=9;
+ ctx.strokeRect(6,6,244,244);
 
  ctx.fillStyle='white';
  ctx.textAlign='center';
- ctx.font='900 104px system-ui';
- ctx.fillText(String(goal+1),128,116);
+ ctx.font='bold 105px Arial';
+ ctx.fillText(String(index+1),128,115);
+ ctx.font='bold 24px Arial';
+ ctx.fillText(name.slice(0,11),128,174);
 
- ctx.font='bold 25px system-ui';
- ctx.fillText(label.length>10?label.slice(0,10):label,128,174);
-
- const tex=new T.CanvasTexture(canvas);
- tex.colorSpace=T.SRGBColorSpace;
-
- const sprite=new T.Sprite(
-  new T.SpriteMaterial({
-   map:tex,
-   transparent:true,
-   depthWrite:false
-  })
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ const sprite=new THREE.Sprite(
+  new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false})
  );
-
  sprite.scale.set(1.05,1.05,1);
  return sprite;
 }
 
-// 큐브 생성 위치 찾기
-function findCubePosition(){
- for(let n=0;n<160;n++){
-  const x=(Math.random()-.5)*104;
-  const z=(Math.random()-.5)*104;
+// SDG 큐브
+function createCube(index){
+ const group=new THREE.Group();
+ const color=SDG[index][1];
 
-  if(Math.hypot(x-hpos.x,z-hpos.z)<7)continue;
+ const cube=new THREE.Mesh(
+  new THREE.BoxGeometry(.8,.8,.8),
+  new THREE.MeshStandardMaterial({
+   color,emissive:color,emissiveIntensity:.55,
+   roughness:.25,metalness:.1
+  })
+ );
+ cube.castShadow=true;
+ group.add(cube);
 
-  const blockedSpot=obstacles.some(o=>
-   Math.abs(x-o.x)<o.hx+1.1 &&
-   Math.abs(z-o.z)<o.hz+1.1
-  );
+ const edges=new THREE.LineSegments(
+  new THREE.EdgesGeometry(cube.geometry),
+  new THREE.LineBasicMaterial({color:0xffffff})
+ );
+ group.add(edges);
 
-  if(!blockedSpot)return new T.Vector3(x,0,z);
- }
+ const ring=new THREE.Mesh(
+  new THREE.TorusGeometry(.62,.045,8,32),
+  new THREE.MeshBasicMaterial({color})
+ );
+ ring.rotation.x=Math.PI/2;
+ ring.position.y=-.3;
+ group.add(ring);
 
- return new T.Vector3(0,0,18);
+ const label=makeLabel(index);
+ label.position.y=.9;
+ group.add(label);
+
+ return group;
 }
 
-// SDG 파워 큐브 26개 생성
-function spawnSdgCubes(count=26){
- for(const c of sdgCubes)scene.remove(c.group);
- sdgCubes=[];
+function cubePosition(){
+ for(let tries=0;tries<300;tries++){
+  const a=Math.random()*Math.PI*2;
+  const r=7+Math.random()*43;
+  const x=Math.cos(a)*r;
+  const z=Math.sin(a)*r;
 
- for(let i=0;i<count;i++){
-  const goal=Math.floor(Math.random()*SDG.length);
-  const color=SDG[goal][1];
+  if(collides(x,z,1.1))continue;
+  if(Math.hypot(x-hero.position.x,z-hero.position.z)<5)continue;
 
-  const group=new T.Group();
-
-  const cube=new T.Mesh(
-   new T.BoxGeometry(.76,.76,.76),
-   new T.MeshStandardMaterial({
-    color,
-    roughness:.32,
-    metalness:.1,
-    emissive:color,
-    emissiveIntensity:.2
-   })
+  const crowded=cubes.some(c=>
+   Math.hypot(c.group.position.x-x,c.group.position.z-z)<2.5
   );
+  if(crowded)continue;
 
-  cube.castShadow=true;
-  group.add(cube);
+  return new THREE.Vector3(x,.8,z);
+ }
+ return new THREE.Vector3(8,.8,8);
+}
 
-  group.add(
-   new T.LineSegments(
-    new T.EdgesGeometry(cube.geometry),
-    new T.LineBasicMaterial({
-     color:0xffffff,
-     transparent:true,
-     opacity:.95
-    })
-   )
-  );
+function spawnCubes(){
+ cubes.forEach(c=>scene.remove(c.group));
+ cubes=[];
 
-  const ring=new T.Mesh(
-   new T.TorusGeometry(.6,.045,8,28),
-   new T.MeshBasicMaterial({
-    color,
-    transparent:true,
-    opacity:.9
-   })
-  );
-
-  ring.rotation.x=Math.PI/2;
-  ring.position.y=-.27;
-  group.add(ring);
-
-  const label=cubeLabelSprite(goal);
-  label.position.y=.83;
-  group.add(label);
-
-  const pos=findCubePosition();
-
-  group.position.set(pos.x,.72,pos.z);
+ for(let i=0;i<26;i++){
+  const index=Math.floor(Math.random()*SDG.length);
+  const group=createCube(index);
+  group.position.copy(cubePosition());
   scene.add(group);
-
-  sdgCubes.push({
-   group,
-   goal,
-   label:SDG[goal][0],
-   phase:Math.random()*Math.PI*2
-  });
+  cubes.push({group,index,phase:Math.random()*6});
  }
 }
 
-// 큐브 획득 판정
-function updateSdgCubes(dt,n){
- for(let i=sdgCubes.length-1;i>=0;i--){
-  const c=sdgCubes[i];
+function updateCubes(dt,time){
+ for(let i=cubes.length-1;i>=0;i--){
+  const c=cubes[i];
+  c.group.rotation.y+=dt*1.3;
+  c.group.position.y=.8+Math.sin(time*.002+c.phase)*.13;
 
-  c.group.rotation.y+=dt*1.35;
-  c.group.position.y=.72+Math.sin(n*.0025+c.phase)*.13;
-
-  // 플레이어가 획득
-  if(c.group.position.distanceTo(hero.position)<1.35){
-   playerPower++;
-   playerMaxHp+=8;
+  // 플레이어 획득
+  if(c.group.position.distanceTo(hero.position)<1.4){
+   power++;
+   maxHp+=8;
    hp+=8;
-
-   say(
-    'SDG '+(c.goal+1)+' '+c.label+
-    ' 획득! 공격력 +1 · 최대 HP +8'
-   );
-
+   showMessage('SDG '+(c.index+1)+' '+SDG[c.index][0]+' 획득! 공격력 +1 · HP +8');
    scene.remove(c.group);
-   sdgCubes.splice(i,1);
+   cubes.splice(i,1);
    continue;
   }
 
-  // AI도 큐브를 획득
+  // AI 획득
   for(const e of enemies){
    if(e.dead)continue;
-
    if(c.group.position.distanceTo(e.group.position)<1.3){
-    e.power=(e.power||0)+1;
-    e.maxHp+=8;
+    e.power++;
     e.hp+=8;
-
+    e.maxHp+=8;
     scene.remove(c.group);
-    sdgCubes.splice(i,1);
+    cubes.splice(i,1);
     break;
    }
   }
  }
 }
 
-// 동물 캐릭터 생성
-function animal(k){
- let d=D[k];
- let g=new T.Group();
-
- let fur=M(d[5]);
- let cream=M(d[6]);
- let dark=M(0x342b29);
- let white=M(0xffffff);
- let iris=M(0x283e50);
- let pink=M(0xe98e91);
-
- let torso=new T.Group();
- torso.position.y=0;
- g.add(torso);
-
- ball(torso,fur,[0,1.03,0],[.78,.88,.65]);
- ball(torso,cream,[0,.96,.565],[.49,.58,.16]);
-
- let head=new T.Group();
- head.position.set(0,1.78,.08);
- torso.add(head);
-
- ball(head,fur,[0,.16,0],[.61,.59,.55]);
- ball(head,cream,[0,-.06,.43],[.39,.28,.25]);
- ball(head,cream,[0,-.09,.61],[.25,.19,.18]);
- ball(head,dark,[0,-.03,.76],[.105,.075,.07]);
-
- for(let x of [-.23,.23]){
-  ball(head,white,[x,.24,.47],[.105,.13,.07]);
-  ball(head,iris,[x,.24,.535],[.058,.083,.035]);
-  ball(head,white,[x-.018,.275,.562],[.023,.03,.014]);
- }
-
- let arms=[],legs=[];
-
- for(let x of [-.68,.68]){
-  let pivot=new T.Group();
-  pivot.position.set(x,1.35,.03);
-  torso.add(pivot);
-
-  let a=capsule(pivot,fur,[0,-.27,0],.19,.46);
-  a.rotation.z=x*.12;
-
-  ball(pivot,fur,[0,-.5,.06],[.21,.19,.2]);
-  arms.push(pivot);
- }
-
- for(let x of [-.38,.38]){
-  let pivot=new T.Group();
-  pivot.position.set(x,.48,.04);
-  torso.add(pivot);
-
-  capsule(pivot,fur,[0,-.18,0],.19,.34);
-  ball(pivot,cream,[0,-.31,.16],[.23,.12,.28]);
-  legs.push(pivot);
- }
-
- if(k==='bear'){
-  for(let x of [-.39,.39]){
-   ball(head,fur,[x,.6,-.06],[.23,.24,.2]);
-   ball(head,cream,[x,.6,.11],[.12,.13,.07]);
-  }
- }
-
- if(k==='cat'){
-  for(let x of [-.36,.36]){
-   let e=new T.Mesh(
-    new T.ConeGeometry(.24,.56,32),
-    fur
-   );
-
-   e.position.set(x,.69,-.03);
-   e.castShadow=true;
-   head.add(e);
-
-   let inn=new T.Mesh(
-    new T.ConeGeometry(.12,.34,24),
-    pink
-   );
-
-   inn.position.set(x,.71,.11);
-   head.add(inn);
-  }
-
-  let t=ball(torso,fur,[.73,.72,-.24],[.16,.58,.16]);
-  t.rotation.z=-.55;
- }
-
- if(k==='dog'){
-  for(let x of [-.43,.43]){
-   let e=ball(
-    head,
-    M(0x805537),
-    [x,.21,-.12],
-    [.19,.43,.17]
-   );
-
-   e.rotation.z=x*.5;
-  }
-
-  ball(head,cream,[0,-.11,.61],[.31,.22,.24]);
-
-  let t=ball(torso,fur,[0,1.08,-.65],[.13,.4,.13]);
-  t.rotation.x=-.6;
- }
-
- let sh=new T.Mesh(
-  new T.CircleGeometry(.83,32),
-  new T.MeshBasicMaterial({
-   color:0x24372a,
-   transparent:true,
-   opacity:.18
+// 이펙트
+function effectRing(pos,color=0xffffff){
+ const ring=new THREE.Mesh(
+  new THREE.RingGeometry(.25,.42,32),
+  new THREE.MeshBasicMaterial({
+   color,transparent:true,opacity:.95,side:THREE.DoubleSide
   })
  );
-
- sh.rotation.x=-Math.PI/2;
- sh.position.y=.02;
- g.add(sh);
-
- g.userData={
-  torso,
-  head,
-  arms,
-  legs,
-  shadow:sh,
-  baseHeadY:1.78
- };
-
- return g;
+ ring.rotation.x=-Math.PI/2;
+ ring.position.set(pos.x,.12,pos.z);
+ scene.add(ring);
+ effects.push({mesh:ring,life:.42,max:.42});
 }
 
-// 공격 이펙트
-let fx=[];
-
-function addFx(mesh,life,update){
+function slashEffect(pos,color){
+ const mesh=new THREE.Mesh(
+  new THREE.TorusGeometry(1,.07,8,32,Math.PI*.85),
+  new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95})
+ );
+ mesh.rotation.x=Math.PI/2;
+ mesh.position.copy(pos);
  scene.add(mesh);
- fx.push({mesh,life,max:life,update});
+ effects.push({mesh,life:.32,max:.32});
 }
 
-function slashEffect(color,side=0){
- let m=new T.Mesh(
-  new T.TorusGeometry(1.15,.075,8,32,Math.PI*.82),
-  new T.MeshBasicMaterial({
-   color,
-   transparent:true,
-   opacity:.95
-  })
- );
-
- m.rotation.x=Math.PI/2;
-
- m.position.set(
-  hero.position.x+Math.sin(hero.rotation.y)*.9,
-  0.16,
-  hero.position.z+Math.cos(hero.rotation.y)*.9
- );
-
- m.rotation.z=hero.rotation.y+side;
-
- addFx(m,.32,(o,p)=>{
-  o.scale.setScalar(.65+p*1.25);
-  o.material.opacity=1-p;
- });
-}
-
-function impactEffect(pos,color=0xffe28a){
- let m=new T.Mesh(
-  new T.RingGeometry(.25,.42,32),
-  new T.MeshBasicMaterial({
-   color,
-   transparent:true,
-   opacity:.9,
-   side:T.DoubleSide
-  })
- );
-
- m.rotation.x=-Math.PI/2;
- m.position.set(pos.x,.08,pos.z);
-
- addFx(m,.42,(o,p)=>{
-  o.scale.setScalar(1+p*5);
-  o.material.opacity=1-p;
- });
-}
-
-function dustEffect(pos,color=0xd7b18a){
- for(let i=0;i<9;i++){
-  let m=new T.Mesh(
-   new T.SphereGeometry(.12+Math.random()*.12,8,6),
-   new T.MeshBasicMaterial({
-    color,
-    transparent:true,
-    opacity:.8
-   })
-  );
-
-  m.position.set(
-   pos.x+(Math.random()-.5)*.9,
-   .2,
-   pos.z+(Math.random()-.5)*.9
-  );
-
-  let v=new T.Vector3(
-   (Math.random()-.5)*2,
-   .5+Math.random()*1.2,
-   (Math.random()-.5)*2
-  );
-
-  addFx(m,.5,(o,p)=>{
-   o.position.addScaledVector(v,.035);
-   o.scale.multiplyScalar(.985);
-   o.material.opacity=.8*(1-p);
-  });
+function updateEffects(dt){
+ for(let i=effects.length-1;i>=0;i--){
+  const e=effects[i];
+  e.life-=dt;
+  const p=1-e.life/e.max;
+  e.mesh.scale.setScalar(.7+p*2.7);
+  e.mesh.material.opacity=Math.max(0,1-p);
+  if(e.life<=0){
+   scene.remove(e.mesh);
+   e.mesh.geometry.dispose();
+   e.mesh.material.dispose();
+   effects.splice(i,1);
+  }
  }
 }
 
-function attackVfx(){
- if(!hero)return;
-
- let p=hero.position.clone();
-
- if(kind==='bear'){
-  slashEffect(0xffd27a,-.12);
-  slashEffect(0xffa94d,.18);
-
-  impactEffect(
-   p.clone().add(
-    new T.Vector3(
-     Math.sin(hero.rotation.y)*1.6,
-     0,
-     Math.cos(hero.rotation.y)*1.6
-    )
-   ),
-   0xffc36a
-  );
- }
- else if(kind==='cat'){
-  slashEffect(0xf5f5ff,-.32);
-  slashEffect(0xfff1c9,.32);
- }
- else{
-  dustEffect(p,0xd8b28c);
-
-  let ring=new T.Mesh(
-   new T.RingGeometry(.3,.55,32),
-   new T.MeshBasicMaterial({
-    color:0xffd16c,
-    transparent:true,
-    opacity:.9,
-    side:T.DoubleSide
-   })
-  );
-
-  ring.rotation.x=-Math.PI/2;
-  ring.position.set(p.x,.1,p.z);
-
-  addFx(ring,.5,(o,t)=>{
-   o.scale.setScalar(1+t*3.8);
-   o.material.opacity=1-t;
-  });
- }
-}
-
-function say(t){
- $('msg').textContent=t;
- setTimeout(()=>$('msg').textContent='',1200);
-}
-
-// 전투 시작
-function start(){
- started=true;
-
- hp=D[kind][1];
- playerMaxHp=D[kind][1];
- playerPower=0;
- revived=false;
-
- velocity.set(0,0,0);
- hpos.set(0,0,0);
-
- hero=animal(kind);
- scene.add(hero);
-
+// AI 생성
+function spawnEnemies(){
+ enemies.forEach(e=>scene.remove(e.group));
  enemies=[];
 
- let spawns=[
-  [-22,-18],[22,-18],[-35,2],
-  [35,2],[-22,34],[22,34],
-  [-3,-39],[39,34],[-40,-34]
+ const spots=[
+  [-22,-18],[22,-18],[-35,2],[35,2],
+  [-22,34],[22,34],[-3,-39],[39,34],[-40,-34]
  ];
+ const kinds=['bear','cat','dog','cat','bear','dog','cat','dog','bear'];
 
- let kinds=[
-  'bear','cat','dog',
-  'cat','bear','dog',
-  'cat','dog','bear'
- ];
+ spots.forEach((p,i)=>{
+  const kind=kinds[i];
+  const group=makeAnimal(kind);
+  const pos=safeSpawn(p[0],p[1]);
+  group.position.copy(pos);
+  group.scale.setScalar(.92);
+  scene.add(group);
 
- spawns.forEach((p,i)=>{
-  let k=kinds[i];
-  let g=animal(k);
-
-  let e={
-   id:i,
-   kind:k,
-   group:g,
-   pos:new T.Vector3(p[0],0,p[1]),
-   hp:D[k][1],
-   maxHp:D[k][1],
-   cool:1+Math.random()*1.5,
-   think:Math.random(),
+  enemies.push({
+   kind,group,pos,
+   hp:DATA[kind].hp,
+   maxHp:DATA[kind].hp,
    power:0,
+   cool:1+Math.random()*1.5,
+   think:0,
    target:null,
    strafe:Math.random()<.5?-1:1,
-   phase:Math.random()*6.28,
    dead:false
-  };
-
-  g.position.copy(e.pos);
-  g.scale.setScalar(.92);
-
-  scene.add(g);
-  enemies.push(e);
+  });
  });
+}
 
- spawnSdgCubes(26);
+function showMessage(text){
+ $('message').textContent=text;
+ clearTimeout(showMessage.timer);
+ showMessage.timer=setTimeout(()=>{$('message').textContent=''},1400);
+}
+
+function startGame(){
+ started=true;
+ hp=DATA[selected].hp;
+ maxHp=hp;
+ power=0;
+ revived=false;
+ ultimateUntil=0;
+ ultimateCooldown=0;
+ lastAttack=0;
+ dogDash=0;
+
+ // 중앙 벽을 피한 시작 위치
+ const spawn=safeSpawn(-8,0);
+ hero=makeAnimal(selected);
+ hero.position.copy(spawn);
+ scene.add(hero);
+
+ spawnEnemies();
+ spawnCubes();
 
  $('menu').style.display='none';
  $('hud').style.display='block';
  $('help').style.display='block';
  $('ult').style.display='block';
+ $('playerName').textContent=DATA[selected].name;
 
- $('name').textContent=D[kind][0];
-
- say('전투 시작! 생존자 10명!');
+ showMessage('전투 시작!');
 }
 
-$('start').onclick=start;
+document.querySelectorAll('.choice').forEach(button=>{
+ button.onclick=()=>{
+  selected=button.dataset.kind;
+  document.querySelectorAll('.choice').forEach(b=>b.classList.remove('selected'));
+  button.classList.add('selected');
+ };
+});
 
-// 플레이어 공격
+$('start').onclick=startGame;
+
+// 공격
 function attack(){
- let n=performance.now();
- let d=D[kind];
+ if(!started||performance.now()-lastAttack<650)return;
+ lastAttack=performance.now();
 
- if(n-lastAttack<650)return;
-
- lastAttack=n;
- attackStart=n;
-
- attackVfx();
-
- attackAnimUntil=n+(kind==='dog'?460:360);
-
- if(kind==='dog'){
-  let dir=new T.Vector3(
-   Math.sin(hero.rotation.y),
-   0,
-   Math.cos(hero.rotation.y)
-  );
-
-  dogLunge.copy(dir).multiplyScalar(5.2);
- }
-
- let reach=
-  kind==='dog'?4.4:
-  kind==='cat'?7.2:2.7;
-
- let forward=new T.Vector3(
-  Math.sin(hero.rotation.y),
-  0,
-  Math.cos(hero.rotation.y)
+ const now=performance.now();
+ const range=selected==='cat'?7:selected==='dog'?4.5:2.8;
+ const forward=new THREE.Vector3(
+  Math.sin(hero.rotation.y),0,Math.cos(hero.rotation.y)
  );
 
- let target=null;
- let best=Infinity;
+ const attackPos=hero.position.clone();
+ attackPos.addScaledVector(forward,1.1);
 
- for(let e of enemies){
+ slashEffect(attackPos,selected==='cat'?0xffffff:0xffd16c);
+ effectRing(attackPos,0xffe4a0);
+
+ if(selected==='dog'){
+  dogDash=.8;
+ }
+
+ let target=null,best=Infinity;
+
+ for(const e of enemies){
   if(e.dead)continue;
+  const delta=e.pos.clone().sub(hero.position);
+  const distance=delta.length();
+  if(distance>range)continue;
 
-  let v=e.pos.clone().sub(hpos);
-  let dist=v.length();
+  const dot=distance>.01?forward.dot(delta.normalize()):1;
+  if(dot<-.2)continue;
 
-  if(dist>reach)continue;
-
-  let dot=dist>.01?forward.dot(v.normalize()):1;
-
-  if(dot<-.15)continue;
-
-  if(dist<best){
-   best=dist;
-   target=e;
-  }
+  if(distance<best){best=distance;target=e;}
  }
 
  if(target){
-  target.hp-=d[2]+playerPower+
-   (kind==='dog'&&n<ultEnd?2:0);
-
-  impactEffect(target.pos,0xffffff);
-  dustEffect(target.pos,0xffd08a);
-
+  target.hp-=DATA[selected].damage+power+
+   (selected==='dog'&&now<ultimateUntil?2:0);
+  effectRing(target.pos,0xffffff);
   if(target.hp<=0)killEnemy(target);
-
-  say(
-   kind==='bear'?'앞발 휘두르기!':
-   kind==='cat'?'할퀴기!':
-   '돌진 물어뜯기!'
-  );
  }
+
+ showMessage(
+  selected==='bear'?'곰 앞발 공격!':
+  selected==='cat'?'고양이 발톱 공격!':'강아지 돌진 물어뜯기!'
+ );
 }
 
-// 상대 처치
 function killEnemy(e){
  if(e.dead)return;
-
  e.dead=true;
  scene.remove(e.group);
-
- impactEffect(e.pos,0xffe28a);
- say('상대를 쓰러뜨렸다!');
+ effectRing(e.pos,0xffd16c);
+ showMessage('상대를 쓰러뜨렸다!');
 }
 
-// 벽 충돌 확인
-function blocked(a,b){
- for(let o of obstacles){
-  let minX=o.x-o.hx-.55;
-  let maxX=o.x+o.hx+.55;
-  let minZ=o.z-o.hz-.55;
-  let maxZ=o.z+o.hz+.55;
-
-  let steps=6;
-
-  for(let i=1;i<steps;i++){
-   let t=i/steps;
-
-   let x=a.x+(b.x-a.x)*t;
-   let z=a.z+(b.z-a.z)*t;
-
-   if(x>minX&&x<maxX&&z>minZ&&z<maxZ)return true;
-  }
- }
-
- return false;
-}
-
-// AI 이동 충돌 처리
-function moveAround(pos,desired,dt,radius=.55){
- let next=pos.clone().addScaledVector(desired,dt);
-
- for(let o of obstacles){
-  let dx=next.x-o.x;
-  let dz=next.z-o.z;
-
-  let px=o.hx+radius;
-  let pz=o.hz+radius;
-
-  if(Math.abs(dx)<px&&Math.abs(dz)<pz){
-   let ox=px-Math.abs(dx);
-   let oz=pz-Math.abs(dz);
-
-   if(ox<oz){
-    next.x=o.x+Math.sign(dx||1)*px;
-   }else{
-    next.z=o.z+Math.sign(dz||1)*pz;
-   }
-  }
- }
-
- next.x=T.MathUtils.clamp(next.x,-57,57);
- next.z=T.MathUtils.clamp(next.z,-57,57);
-
- pos.copy(next);
-}
-
-// 플레이어 피해
 function damagePlayer(amount){
  hp-=amount;
-
  if(hp<=0){
-  if(kind==='cat'&&!revived){
+  if(selected==='cat'&&!revived){
    revived=true;
-   hp=D.cat[1];
-   say('고양이 부활!');
+   hp=DATA.cat.hp;
+   showMessage('고양이 부활!');
   }else{
-   hp=playerMaxHp;
-   hpos.set(0,0,0);
-   velocity.set(0,0,0);
-   say('다시 전투에 참가합니다!');
+   // 게임 종료
+   started=false;
+   showMessage('패배! 다시 도전해 보세요.');
+   setTimeout(()=>{
+    $('menu').style.display='flex';
+    $('hud').style.display='none';
+    $('help').style.display='none';
+    $('ult').style.display='none';
+   },1600);
   }
- }
-}
-
-// AI 전투 및 행동
-function updateAI(dt,n){
- let alive=enemies.filter(e=>!e.dead);
-
- for(let e of alive){
-  e.cool-=dt;
-  e.think-=dt;
-  e.phase+=dt*4;
-
-  let myTarget=e.target;
-
-  if(e.think<=0||!myTarget||myTarget.dead){
-   let candidates=[
-    {
-     player:true,
-     pos:hpos,
-     hp,
-     maxHp:D[kind][1],
-     dead:false
-    },
-    ...alive.filter(o=>o!==e)
-   ];
-
-   let scored=candidates
-    .filter(o=>!o.dead&&o.hp>0)
-    .map(o=>{
-     let dist=e.pos.distanceTo(o.pos);
-     let playerPenalty=o.player?7:0;
-     let weakBonus=(1-o.hp/o.maxHp)*3;
-     let noise=Math.random()*5;
-
-     return {
-      o,
-      score:dist+playerPenalty-weakBonus+noise
-     };
-    })
-    .sort((a,b)=>a.score-b.score);
-
-   e.target=scored[0]?.o||null;
-   e.think=.45+Math.random()*.65;
-
-   if(Math.random()<.22)e.strafe*=-1;
-  }
-
-  let t=e.target;
-  if(!t)continue;
-
-  let targetPos=t.pos;
-
-  let delta=targetPos.clone().sub(e.pos);
-  let dist=delta.length();
-  let dir=delta.normalize();
-
-  let data=D[e.kind];
-
-  let attackRange=
-   e.kind==='cat'?7:
-   e.kind==='dog'?5.5:2.7;
-
-  let desired=new T.Vector3();
-
-  // 캐릭터별 행동 성격
-  let low=e.hp/e.maxHp<.28;
-  let canSee=!blocked(e.pos,targetPos);
-
-  if(low&&dist<11){
-   desired.copy(dir).multiplyScalar(-1.15);
-  }
-  else if(dist>attackRange*.82||!canSee){
-   desired.copy(dir).multiplyScalar(1);
-  }
-  else{
-   desired.set(
-    -dir.z*e.strafe,
-    0,
-    dir.x*e.strafe
-   ).multiplyScalar(e.kind==='cat'?.9:.48);
-
-   if(e.kind==='bear'&&dist>2.5){
-    desired.addScaledVector(dir,.45);
-   }
-  }
-
-  // 이동 및 회피
-  let spd=(data[4]*.30)*(e.kind==='dog'?1.05:1);
-
-  if(low)spd*=1.12;
-
-  if(desired.lengthSq()>.01){
-   desired.normalize().multiplyScalar(spd);
-  }
-
-  moveAround(e.pos,desired,dt,.65);
-  e.group.position.copy(e.pos);
-
-  // 상대 방향 바라보기
-  let face=targetPos.clone().sub(e.pos);
-
-  let fy=Math.atan2(face.x,face.z);
-
-  let fd=Math.atan2(
-   Math.sin(fy-e.group.rotation.y),
-   Math.cos(fy-e.group.rotation.y)
-  );
-
-  e.group.rotation.y+=fd*(1-Math.exp(-9*dt));
-
-  e.group.userData.torso.position.y=
-   Math.sin(n*.003+e.phase)*.025;
-
-  // AI 공격
-  if(dist<attackRange&&canSee&&e.cool<=0){
-   e.cool=
-    e.kind==='cat'?1.05:
-    e.kind==='dog'?1.25:1.65;
-
-   let dmg=(data[2]+(e.power||0))*
-    (e.kind==='bear'?.78:.68);
-
-   if(t.player){
-    damagePlayer(dmg);
-   }
-   else if(t&&!t.dead){
-    t.hp-=dmg;
-
-    if(t.hp<=0)killEnemy(t);
-   }
-
-   impactEffect(
-    targetPos,
-    e.kind==='bear'?0xffc36a:0xffe9a6
-   );
-  }
- }
-
- if(alive.length===0){
-  say('승리! 모든 상대를 쓰러뜨렸어요!');
-  started=false;
  }
 }
 
 // 궁극기
 function ultimate(){
- let n=performance.now();
+ const now=performance.now();
+ if(!started||now<ultimateCooldown)return;
+ ultimateCooldown=now+9000;
 
- if(n<ultReady)return;
+ if(selected==='bear'){
+  showMessage('땅 구르기!');
+  effectRing(hero.position,0xffc36c);
 
- ultReady=n+9000;
-
- if(kind==='bear'){
-  say('땅 구르기!');
- }
- else if(kind==='cat'){
+  for(const e of enemies){
+   if(!e.dead&&e.pos.distanceTo(hero.position)<7){
+    e.hp-=18+power;
+    if(e.hp<=0)killEnemy(e);
+   }
+  }
+ }else if(selected==='cat'){
   if(!revived){
    revived=true;
-   say('두 개의 목숨! 부활 준비 완료');
+   showMessage('부활 기회 준비 완료!');
   }else{
-   say('부활 기회를 이미 사용했어요');
+   showMessage('부활 기회를 이미 사용했어요.');
   }
- }
- else{
-  ultEnd=n+5000;
-  say('광견 모드! 5초 동안 강화');
+ }else{
+  ultimateUntil=now+5000;
+  showMessage('광견 모드! 5초 동안 강화!');
  }
 }
 
 $('ult').onclick=ultimate;
 
-// 키보드 입력
+// 키 입력
 document.addEventListener('keydown',e=>{
  keys[e.code]=true;
-
  if(e.code==='Space'){
   e.preventDefault();
   attack();
  }
-
  if(e.code==='KeyQ')ultimate();
 });
+document.addEventListener('keyup',e=>keys[e.code]=false);
 
-document.addEventListener('keyup',e=>{
- keys[e.code]=false;
-});
-
-// 마우스 입력
 renderer.domElement.addEventListener('click',()=>{
- if(started){
-  renderer.domElement.requestPointerLock?.();
-  attack();
- }
+ if(started)attack();
 });
 
-document.addEventListener('mousemove',e=>{
- if(document.pointerLockElement===renderer.domElement){
-  yaw-=e.movementX*.003;
-  pitch=T.MathUtils.clamp(
-   pitch-e.movementY*.002,
-   -.1,
-   .8
+// AI 행동
+function updateAI(dt){
+ const alive=enemies.filter(e=>!e.dead);
+
+ for(const e of alive){
+  e.cool-=dt;
+  e.think-=dt;
+
+  if(e.think<=0||!e.target||e.target.dead){
+   const possible=[
+    {player:true,pos:hero.position,hp,maxHp,dead:!started},
+    ...alive.filter(o=>o!==e)
+   ].filter(o=>!o.dead&&o.hp>0);
+
+   possible.sort((a,b)=>{
+    const score=o=>{
+     const distance=e.pos.distanceTo(o.pos);
+     const weak=(1-o.hp/o.maxHp)*4;
+     return distance-weak+(o.player?3:0)+Math.random()*3;
+    };
+    return score(a)-score(b);
+   });
+
+   e.target=possible[0]||null;
+   e.think=.5+Math.random()*.5;
+  }
+
+  const t=e.target;
+  if(!t)continue;
+
+  const delta=t.pos.clone().sub(e.pos);
+  const distance=delta.length();
+  if(distance<.01)continue;
+  const dir=delta.normalize();
+
+  const range=e.kind==='cat'?6.5:e.kind==='dog'?4.5:2.5;
+  const desired=new THREE.Vector3();
+
+  if(e.hp/e.maxHp<.25&&distance<10){
+   desired.copy(dir).multiplyScalar(-1);
+  }else if(distance>range*.8){
+   desired.copy(dir);
+  }else{
+   desired.set(-dir.z*e.strafe,0,dir.x*e.strafe);
+   if(e.kind==='bear')desired.addScaledVector(dir,.3);
+  }
+
+  if(desired.lengthSq()>.01){
+   desired.normalize();
+   const speed=DATA[e.kind].speed*.28;
+   moveWithCollision(e.pos,desired.x*speed*dt,desired.z*speed*dt,.58);
+  }
+
+  e.group.position.copy(e.pos);
+
+  const face=Math.atan2(dir.x,dir.z);
+  let diff=Math.atan2(
+   Math.sin(face-e.group.rotation.y),
+   Math.cos(face-e.group.rotation.y)
   );
+  e.group.rotation.y+=diff*(1-Math.exp(-8*dt));
+
+  if(distance<range&&e.cool<=0){
+   e.cool=e.kind==='cat'?1.1:e.kind==='dog'?1.25:1.6;
+   const damage=(DATA[e.kind].damage+e.power)*.65;
+
+   if(t.player){
+    damagePlayer(damage);
+   }else if(!t.dead){
+    t.hp-=damage;
+    if(t.hp<=0)killEnemy(t);
+   }
+   effectRing(t.pos,0xffe5a5);
+  }
  }
-});
 
-// 게임 루프
-let clock=new T.Clock();
-let walkPhase=0;
+ if(alive.length===0&&started){
+  started=false;
+  showMessage('승리! 모든 상대를 쓰러뜨렸어요!');
+ }
+}
 
-function loop(){
- requestAnimationFrame(loop);
+// 플레이어 이동 및 애니메이션
+function updatePlayer(dt,time){
+ if(!started)return;
 
- let dt=Math.min(clock.getDelta(),.05);
- let n=performance.now();
+ let x=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+ let z=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+ const length=Math.hypot(x,z)||1;
+ x/=length;z/=length;
+
+ const speed=DATA[selected].speed*.34;
+ let dx=x*speed*dt;
+ let dz=z*speed*dt;
+
+ // 핵심 수정: 벽 충돌을 검사한 뒤 이동
+ moveWithCollision(hero.position,dx,dz);
+
+ // 개 돌진도 벽 충돌 검사
+ if(dogDash>0){
+  const forward=new THREE.Vector3(
+   Math.sin(hero.rotation.y),0,Math.cos(hero.rotation.y)
+  );
+  const dashStep=Math.min(dogDash,dt*5);
+  moveWithCollision(
+   hero.position,
+   forward.x*dashStep,
+   forward.z*dashStep
+  );
+  dogDash-=dashStep;
+ }
+
+ const moving=Math.abs(x)+Math.abs(z)>.01;
+ const velocityLength=Math.hypot(dx,dz);
+
+ if(velocityLength>.0001){
+  const targetYaw=Math.atan2(dx,dz);
+  let diff=Math.atan2(
+   Math.sin(targetYaw-hero.rotation.y),
+   Math.cos(targetYaw-hero.rotation.y)
+  );
+  hero.rotation.y+=diff*(1-Math.exp(-13*dt));
+ }
+
+ walkTime+=dt*(moving?9:2);
+ const u=hero.userData;
+ const swing=moving?Math.sin(walkTime)*.55:0;
+
+ u.legs[0].rotation.x=swing;
+ u.legs[1].rotation.x=-swing;
+ u.arms[0].rotation.x=-swing*.7;
+ u.arms[1].rotation.x=swing*.7;
+ u.body.position.y=Math.abs(Math.sin(walkTime*2))*.035*(moving?1:0);
+}
+
+// 메인 루프
+const clock=new THREE.Clock();
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ const time=performance.now();
 
  if(started){
-
-  // 이동 입력
-  let x=(keys.KeyD?1:0)-(keys.KeyA?1:0);
-  let z=(keys.KeyS?1:0)-(keys.KeyW?1:0);
-
-  let len=Math.hypot(x,z)||1;
-
-  let speed=
-   (D[kind][4]+(kind==='dog'&&n<ultEnd?2:0))*.34;
-
-  let f=new T.Vector3(0,0,-1);
-  let r=new T.Vector3(1,0,0);
-
-  let desired=f.multiplyScalar(-z/len*speed)
-   .add(r.multiplyScalar(x/len*speed));
-
-  let moving=len!==1||x!==0||z!==0;
-
-  velocity.lerp(
-   desired,
-   1-Math.exp(-(moving?10:7)*dt)
-  );
-
-  if(!moving){
-   velocity.multiplyScalar(Math.exp(-3*dt));
-  }
-
-  hpos.addScaledVector(velocity,dt);
-
-  hpos.x=T.MathUtils.clamp(hpos.x,-57,57);
-  hpos.z=T.MathUtils.clamp(hpos.z,-57,57);
-
-  // 강아지 공격 돌진
-  if(kind==='dog'&&dogLunge.lengthSq()>.01){
-   let step=dogLunge.clone().multiplyScalar(dt*5.5);
-
-   hpos.add(step);
-
-   dogLunge.multiplyScalar(Math.exp(-7.5*dt));
-
-   if(dogLunge.length()<.12){
-    dogLunge.set(0,0,0);
-   }
-
-   hpos.x=T.MathUtils.clamp(hpos.x,-57,57);
-   hpos.z=T.MathUtils.clamp(hpos.z,-57,57);
-  }
-
-  hero.position.copy(hpos);
-
-  let actualSpeed=velocity.length();
-
-  // 캐릭터가 이동 방향을 바라보도록 회전
-  if(actualSpeed>.16){
-   let targetYaw=Math.atan2(velocity.x,velocity.z);
-
-   let delta=Math.atan2(
-    Math.sin(targetYaw-hero.rotation.y),
-    Math.cos(targetYaw-hero.rotation.y)
-   );
-
-   hero.rotation.y+=delta*(1-Math.exp(-13*dt));
-  }
-
-  // 걷기 애니메이션
-  walkPhase+=dt*(5+actualSpeed*2.1);
-
-  let parts=hero.userData;
-
-  let gait=Math.min(actualSpeed/2.2,1);
-  let swing=Math.sin(walkPhase)*.62*gait;
-
-  let idleBreath=Math.sin(n*.0022)*.018;
-
-  parts.torso.position.y=
-   idleBreath+
-   (gait>.03?Math.abs(Math.sin(walkPhase*2))*.045*gait:0);
-
-  parts.torso.scale.set(
-   1+idleBreath*.45,
-   1-idleBreath*.35,
-   1+idleBreath*.45
-  );
-
-  parts.head.rotation.x=Math.sin(walkPhase*2)*.035*gait;
-
-  parts.head.rotation.z=T.MathUtils.lerp(
-   parts.head.rotation.z,
-   0,
-   1-Math.exp(-8*dt)
-  );
-
-  parts.legs[0].rotation.x=swing;
-  parts.legs[1].rotation.x=-swing;
-
-  parts.arms[0].rotation.x=-swing*.72;
-  parts.arms[1].rotation.x=swing*.72;
-
-  // 몸의 방향 전환
-  let turn=actualSpeed>.15?
-   T.MathUtils.clamp(
-    Math.atan2(velocity.x,velocity.z)-hero.rotation.y,
-    -.5,
-    .5
-   ):0;
-
-  hero.rotation.z=T.MathUtils.lerp(
-   hero.rotation.z,
-   -turn*.13,
-   1-Math.exp(-7*dt)
-  );
-
-  // 공격 애니메이션
-  let attackProgress=n<attackAnimUntil?
-   (n-attackStart)/(attackAnimUntil-attackStart):0;
-
-  if(attackProgress>0){
-   let pulse=Math.sin(
-    Math.PI*T.MathUtils.clamp(attackProgress,0,1)
-   );
-
-   if(kind==='bear'){
-    // 곰: 앞발 휘두르기
-    parts.arms[0].rotation.x=-.25-pulse*1.75;
-    parts.arms[1].rotation.x=-.25-pulse*1.75;
-    parts.torso.rotation.x=-pulse*.2;
-   }
-   else if(kind==='cat'){
-    // 고양이: 발톱 할퀴기
-    parts.arms[0].rotation.x=-.2-pulse*1.35;
-    parts.arms[0].rotation.z=-pulse*.42;
-
-    parts.arms[1].rotation.x=-.2-pulse*1.35;
-    parts.arms[1].rotation.z=pulse*.42;
-
-    parts.torso.rotation.x=-pulse*.08;
-    parts.head.rotation.x=-pulse*.12;
-   }
-   else{
-    // 강아지: 물어뜯기
-    parts.torso.rotation.x=-pulse*.48;
-    parts.head.rotation.x=pulse*.42;
-
-    parts.arms[0].rotation.x=.55+pulse*.5;
-    parts.arms[1].rotation.x=.55+pulse*.5;
-
-    parts.legs[0].rotation.x=-.25-pulse*.45;
-    parts.legs[1].rotation.x=-.25-pulse*.45;
-   }
-  }
-  else{
-   parts.torso.rotation.x=T.MathUtils.lerp(
-    parts.torso.rotation.x,
-    0,
-    1-Math.exp(-10*dt)
-   );
-
-   parts.head.rotation.x=T.MathUtils.lerp(
-    parts.head.rotation.x,
-    Math.sin(walkPhase*2)*.035*gait,
-    1-Math.exp(-10*dt)
-   );
-  }
-
-  // AI와 SDG 큐브 업데이트
-  updateAI(dt,n);
-  updateSdgCubes(dt,n);
-
-  // 카메라
-  let cam=hpos.clone().add(new T.Vector3(0,23,7.5));
+  updatePlayer(dt,time);
+  updateAI(dt);
+  updateCubes(dt,time);
 
   camera.position.lerp(
-   cam,
-   1-Math.exp(-4.5*dt)
+   new THREE.Vector3(hero.position.x,25,hero.position.z+7),
+   1-Math.exp(-4*dt)
   );
+  camera.lookAt(hero.position.x,0,hero.position.z);
 
-  camera.lookAt(hpos.x,0,hpos.z);
-
-  // HUD
-  $('hp').style.width=hp/playerMaxHp*100+'%';
-
+  $('hp').style.width=Math.max(0,hp/maxHp*100)+'%';
   $('stats').textContent=
-   'HP '+Math.max(0,Math.ceil(hp))+
-   ' / '+playerMaxHp+
-   ' · SDG 큐브 '+playerPower+
-   ' · 공격력 +'+playerPower+
-   ' · 남은 상대 '+enemies.filter(e=>!e.dead).length+'명';
+   `HP ${Math.ceil(Math.max(0,hp))}/${maxHp} · SDG 큐브 ${power}개 · 공격력 +${power} · 남은 상대 ${enemies.filter(e=>!e.dead).length}명`;
 
-  $('ult').innerHTML=
-   kind==='bear'?'땅 구르기<br>Q':
-   kind==='cat'?
-    (revived?'부활 준비됨':'두 개의 목숨<br>Q'):
-    (n<ultEnd?'광견 모드!':'광견<br>Q');
+  if(selected==='bear')$('ult').innerHTML='땅 구르기<br>Q';
+  if(selected==='cat')$('ult').innerHTML='두 개의 목숨<br>Q';
+  if(selected==='dog')$('ult').innerHTML=time<ultimateUntil?'광견 모드!':'광견 모드<br>Q';
  }
 
- // 이펙트 업데이트
- for(let i=fx.length-1;i>=0;i--){
-  let e=fx[i];
-
-  e.life-=dt;
-
-  let p=1-e.life/e.max;
-
-  e.update(e.mesh,p);
-
-  if(e.life<=0){
-   scene.remove(e.mesh);
-   e.mesh.geometry.dispose();
-
-   if(e.mesh.material.dispose){
-    e.mesh.material.dispose();
-   }
-
-   fx.splice(i,1);
-  }
- }
-
+ updateEffects(dt);
  renderer.render(scene,camera);
 }
 
-loop();
+camera.position.set(0,25,7);
+camera.lookAt(0,0,0);
+animate();
 
-// 화면 크기 변경
-addEventListener('resize',()=>{
+window.addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
