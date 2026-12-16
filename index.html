@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="ko">
 <head>
@@ -26,11 +25,7 @@ button{font:inherit}
 #hp{height:100%;background:#5ce18a;width:100%}
 #help{display:none;position:fixed;bottom:12px;left:12px;background:#102033dc;padding:10px;border-radius:10px;font-size:13px;line-height:1.6}
 #ult{display:none;position:fixed;bottom:20px;right:20px;width:88px;height:88px;border-radius:50%;border:3px solid #ffe7a8;background:#ffd16c;font-weight:900;cursor:pointer}
-#msg{position:fixed;top:40%;left:0;right:0;text-align:center;font-size:28px;font-weight:900;text-shadow:0 3px 8px #000;pointer-events:none}
-#aim{display:none;position:fixed;width:26px;height:26px;border:2px solid #fff;border-radius:50%;pointer-events:none;z-index:4;transform:translate(-50%,-50%);box-shadow:0 0 8px #000}
-#aim:before,#aim:after{content:"";position:absolute;background:white}
-#aim:before{width:2px;height:36px;left:10px;top:-7px}
-#aim:after{height:2px;width:36px;top:10px;left:-7px}
+#msg{position:fixed;top:40%;left:0;right:0;text-align:center;font-size:28px;font-weight:900;text-shadow:0 3px 8px #000}
 </style>
 </head>
 <body>
@@ -40,14 +35,23 @@ button{font:inherit}
   <h1>🐾 ANIMAL ARENA</h1>
   <div class="sub">둥글고 매끄러운 3D 피규어 스타일</div>
   <div id="choices">
-   <button class="choice selected" data-kind="bear"><span class="emoji">🐻</span><b>곰</b><small>HP 150 · 공격 10<br>땅 구르기</small></button>
-   <button class="choice" data-kind="cat"><span class="emoji">🐱</span><b>고양이</b><small>HP 70 · 공격 7<br>두 개의 목숨</small></button>
-   <button class="choice" data-kind="dog"><span class="emoji">🐶</span><b>개</b><small>HP 100 · 공격 6<br>광견 모드</small></button>
+   <button class="choice selected" data-kind="bear">
+    <span class="emoji">🐻</span><b>곰</b>
+    <small>HP 150 · 공격 10<br>땅 구르기</small>
+   </button>
+   <button class="choice" data-kind="cat">
+    <span class="emoji">🐱</span><b>고양이</b>
+    <small>HP 70 · 공격 7<br>두 개의 목숨</small>
+   </button>
+   <button class="choice" data-kind="dog">
+    <span class="emoji">🐶</span><b>개</b>
+    <small>HP 100 · 공격 6<br>광견 모드</small>
+   </button>
   </div>
   <button class="start" id="start">전투 시작</button>
   <div class="note">
-   WASD 이동 · 마우스 조준 · 클릭/Space 공격 · Q 궁극기<br>
-   싱글플레이 프로토타입 · 온라인 멀티플레이는 별도 서버가 필요합니다.
+   WASD 이동 · 위에서 내려다보는 시점 · 클릭/Space 공격 · Q 궁극기<br>
+   9명의 AI와 함께하는 생존 전투
   </div>
  </div>
 </div>
@@ -57,37 +61,48 @@ button{font:inherit}
  <div id="bar"><div id="hp"></div></div>
  <span id="stats"></span>
 </div>
-<div id="help">WASD 이동 · 마우스 조준<br>클릭 / Space 공격 · Q 궁극기</div>
+
+<div id="help">WASD 이동 · 탑다운 카메라<br>클릭 / Space 공격 · Q 궁극기</div>
 <button id="ult">궁극기<br>Q</button>
 <div id="msg"></div>
-<div id="aim"></div>
 
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const $=x=>document.getElementById(x);
+
 const D={
  bear:['곰',150,10,2,3,0x9a603b,0xe9cda5],
  cat:['고양이',70,7,6,20,0xe7a044,0xffe0b0],
  dog:['개',100,6,9,15,0xc9955b,0xf1d7ad]
 };
 
-let kind='bear',keys={},hero,foe;
+let kind='bear',keys={},yaw=0,pitch=.2,hero;
 let hpos=new T.Vector3(-4,0,0);
-let fpos=new T.Vector3(4,0,0);
 let velocity=new T.Vector3();
-let hp=150,ehp=100,revived=false;
-let ultEnd=0,ultReady=0,lastAttack=0;
+let hp=100,revived=false,ultEnd=0,ultReady=0,lastAttack=0;
 let attackAnimUntil=0,attackStart=0;
 let dogLunge=new T.Vector3();
-let started=false,walkPhase=0;
-let aimPoint=new T.Vector3(0,0,5);
-let mouse=new T.Vector2(0,0);
-let raycaster=new T.Raycaster();
-let aimPlane=new T.Plane(new T.Vector3(0,1,0),0);
-let fx=[];
-const obstacles=[];
-let aimGuide,aimLine,aimTarget;
+let started=false,enemies=[],obstacles=[];
+let sdgCubes=[],playerPower=0,playerMaxHp=100;
+
+const SDG=[
+ ['빈곤 종식',0xe5243b],
+ ['건강과 웰빙',0x4c9f38],
+ ['양질의 교육',0xc5192d],
+ ['성평등',0xff3a21],
+ ['깨끗한 물과 위생',0x26bde2],
+ ['청정 에너지',0xfcc30b],
+ ['일자리와 경제성장',0xa21942],
+ ['산업·혁신·인프라',0xfd6925],
+ ['지속가능한 도시',0xdd1367],
+ ['책임 있는 소비',0xbf8b2e],
+ ['기후변화 대응',0x3f7e44],
+ ['해양 생태계',0x0a97d9],
+ ['육상 생태계',0x56c02b],
+ ['평화와 정의',0x00689d],
+ ['목표 달성 파트너십',0x19486a]
+];
 
 document.querySelectorAll('.choice').forEach(b=>{
  b.onclick=()=>{
@@ -99,9 +114,10 @@ document.querySelectorAll('.choice').forEach(b=>{
 
 const scene=new T.Scene();
 scene.background=new T.Color(0xd98f69);
-scene.fog=new T.Fog(0xd98f69,90,170);
+scene.fog=new T.Fog(0xd98f69,85,155);
 
-const camera=new T.PerspectiveCamera(48,innerWidth/innerHeight,.1,120);
+const camera=new T.PerspectiveCamera(48,innerWidth/innerHeight,.1,220);
+
 const renderer=new T.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -110,6 +126,7 @@ renderer.outputColorSpace=T.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
 scene.add(new T.HemisphereLight(0xffffff,0x71806a,2));
+
 let sun=new T.DirectionalLight(0xffffff,2.4);
 sun.position.set(-9,18,11);
 sun.castShadow=true;
@@ -136,51 +153,61 @@ function capsule(g,m,p,r=.17,l=.4){
  return o;
 }
 
-// 넓은 전장
-let floor=new T.Mesh(new T.BoxGeometry(100,.8,100),M(0xd98f69));
+// 맵
+let floor=new T.Mesh(
+ new T.BoxGeometry(120,.8,120),
+ M(0xd98f69)
+);
 floor.position.y=-.5;
 floor.receiveShadow=true;
 scene.add(floor);
 
-let rim=new T.Mesh(new T.BoxGeometry(100,.35,100),M(0xb85f4b));
+let rim=new T.Mesh(
+ new T.BoxGeometry(120,.35,120),
+ M(0xb85f4b)
+);
 rim.position.y=-.05;
 scene.add(rim);
 
-// 벽 생성 및 충돌 판정 등록
+// 벽 생성
 function block(x,z,w,d,h=1.5){
- obstacles.push({x,z,hx:w/2+.38,hz:d/2+.38});
-
- let o=new T.Mesh(new T.BoxGeometry(w,h,d),M(0xa94f42));
+ let o=new T.Mesh(
+  new T.BoxGeometry(w,h,d),
+  M(0xa94f42)
+ );
  o.position.set(x,h/2-.1,z);
  o.castShadow=true;
  o.receiveShadow=true;
  scene.add(o);
 
- let top=new T.Mesh(new T.BoxGeometry(w+.08,.12,d+.08),M(0xc66b55));
+ let top=new T.Mesh(
+  new T.BoxGeometry(w+.08,.12,d+.08),
+  M(0xc66b55)
+ );
  top.position.set(x,h-.1,z);
  scene.add(top);
+
+ obstacles.push({x,z,hx:w/2,hz:d/2});
 }
 
-// 부시 생성
+// 수풀 생성
 function bush(x,z,w=2.4,d=2){
  let g=new T.Group();
- const colors=[0x267b35,0x318b3d,0x206b30,0x3b9842];
+ let m=M(0xd8b943);
 
- // 부시를 구성하는 잎을 늘려 더 풍성하게 표현
- for(let i=0;i<28;i++){
-  let m=M(colors[i%colors.length]);
+ for(let i=0;i<18;i++){
   let a=new T.Mesh(
-   new T.ConeGeometry(.22+Math.random()*.12,.65+Math.random()*.35,6),
+   new T.ConeGeometry(.16,.75,5),
    m
   );
 
   a.position.set(
    (Math.random()-.5)*w,
-   .3+Math.random()*.25,
+   .35+Math.random()*.2,
    (Math.random()-.5)*d
   );
+
   a.rotation.z=(Math.random()-.5)*.45;
-  a.castShadow=true;
   g.add(a);
  }
 
@@ -188,7 +215,7 @@ function bush(x,z,w=2.4,d=2){
  scene.add(g);
 }
 
-// 기존 중앙 장애물
+// 중앙 장애물
 block(-9,-6,3,2);
 block(-2,-8,2.5,2);
 block(7,-7,3,2);
@@ -198,69 +225,300 @@ block(1,8,3,2);
 block(-1,1,5,2);
 block(2,3,2,4);
 
-// 전장 외곽 경계벽
-block(0,-49,100,1.5,3);
-block(0,49,100,1.5,3);
-block(-49,0,1.5,100,3);
-block(49,0,1.5,100,3);
-
-// 기존 수풀
 bush(-5,-7,3,2);
 bush(4,-6,2.5,2);
 bush(8,6,3,2.5);
 bush(-9,1,2,3);
 bush(5,1,2.5,2);
-bush(-24,-18,4,3);
-bush(22,-24,4,3);
-bush(-28,20,4,3);
-bush(28,24,4,3);
 
-// 기존 외곽 벽
-block(-22,-2,3,5);
-block(20,8,5,2);
-block(25,-12,2,5);
-block(-18,24,5,2);
-block(12,28,3,5);
-block(0,-28,5,2);
+// 맵 확장
+block(-24,-22,4,2);
+block(-14,-30,3,3);
+block(2,-27,5,2);
+block(20,-24,3,4);
+block(34,-15,4,2);
+block(-35,-5,3,5);
+block(-25,12,4,2);
+block(-15,29,5,2);
+block(4,25,3,4);
+block(22,30,4,2);
+block(37,18,3,5);
+block(29,4,5,2);
+block(15,-39,4,2);
+block(-5,40,5,2);
+block(-38,31,3,4);
 
-// 추가 벽 - 중앙과 외곽에 분산 배치
-block(-15,-15,7,1.8);
-block(-5,-19,1.8,7);
-block(10,-17,8,1.8);
-block(18,-7,1.8,7);
-block(-16,1,1.8,8);
-block(14,15,8,1.8);
-block(3,20,1.8,7);
-block(-10,18,7,1.8);
-block(-31,-5,2,9);
-block(32,5,2,9);
-block(29,-25,8,1.8);
-block(-29,27,8,1.8);
-block(0,34,12,1.8);
-block(0,-39,12,1.8);
+bush(-30,-28,4,3);
+bush(-18,-18,3,3);
+bush(10,-30,4,3);
+bush(29,-29,4,3);
+bush(40,-2,3,4);
+bush(-40,12,3,4);
+bush(-29,27,4,3);
+bush(-5,33,3,4);
+bush(12,39,4,3);
+bush(31,27,4,3);
+bush(39,38,3,3);
 
-// 추가 부시 구역
-bush(-12,-11,3.5,2.8);
-bush(-2,-14,3,3.5);
-bush(6,-12,3.5,2.8);
-bush(14,-1,3,3.5);
-bush(-12,5,3.5,3);
-bush(8,11,3.5,3);
-bush(20,19,4,3);
-bush(-22,14,4,3);
-bush(-34,-20,4,3);
-bush(35,22,4,3);
-bush(18,-34,4,3);
-bush(-18,35,4,3);
+// 중앙 교전 구역
+block(-13,-3,2,7);
+block(-7,-13,6,2);
+block(5,-13,6,2);
+block(13,-3,2,7);
+block(-12,9,2,6);
+block(11,10,2,6);
+block(-4,15,7,2);
+block(5,4,2,5);
+block(-5,3,2,5);
+block(-18,4,3,2);
+block(18,-7,3,2);
+block(-17,-16,2,4);
+block(17,16,2,4);
 
-// 캐릭터 생성
+// 왼쪽 수풀 구역
+bush(-28,-7,7,5);
+bush(-36,-18,6,5);
+bush(-27,8,7,5);
+bush(-37,23,6,6);
+bush(-22,30,7,5);
+bush(-43,0,5,7);
+
+block(-32,-1,2,5);
+block(-24,19,5,2);
+block(-41,32,4,2);
+
+// 오른쪽 수풀 구역
+bush(28,-8,7,5);
+bush(37,-20,6,5);
+bush(27,9,7,5);
+bush(38,23,6,6);
+bush(22,31,7,5);
+bush(43,1,5,7);
+
+block(32,0,2,5);
+block(24,19,5,2);
+block(41,32,4,2);
+
+// 외곽 테두리
+for(let x=-48;x<=48;x+=12){
+ if(Math.abs(x)>18){
+  block(x,-49,5,2,.9);
+  block(x,49,5,2,.9);
+ }
+}
+
+for(let z=-36;z<=36;z+=12){
+ block(-49,z,2,5,.9);
+ block(49,z,2,5,.9);
+}
+
+bush(-45,-43,5,4);
+bush(45,-43,5,4);
+bush(-45,43,5,4);
+bush(45,43,5,4);
+
+// 장식 바위
+function rock(x,z,s=1){
+ let a=new T.Mesh(
+  new T.DodecahedronGeometry(s,0),
+  M(0x8b6652)
+ );
+
+ a.position.set(x,s*.55,z);
+ a.scale.set(1,.7,.85);
+ a.rotation.y=(x+z)*.13;
+ a.castShadow=true;
+ scene.add(a);
+}
+
+for(let [x,z,s] of [
+ [-46,-30,1.3],[-43,35,1.5],
+ [46,-31,1.4],[43,36,1.5],
+ [-20,-43,1.2],[20,44,1.3],
+ [-2,-48,1],[2,48,1]
+])rock(x,z,s);
+
+// SDG 큐브 라벨
+function cubeLabelSprite(goal){
+ const [label,color]=SDG[goal];
+ const canvas=document.createElement('canvas');
+
+ canvas.width=256;
+ canvas.height=256;
+
+ const ctx=canvas.getContext('2d');
+
+ ctx.fillStyle='#'+color.toString(16).padStart(6,'0');
+ ctx.fillRect(0,0,256,256);
+
+ ctx.strokeStyle='white';
+ ctx.lineWidth=10;
+ ctx.strokeRect(7,7,242,242);
+
+ ctx.fillStyle='white';
+ ctx.textAlign='center';
+ ctx.font='900 104px system-ui';
+ ctx.fillText(String(goal+1),128,116);
+
+ ctx.font='bold 25px system-ui';
+ ctx.fillText(label.length>10?label.slice(0,10):label,128,174);
+
+ const tex=new T.CanvasTexture(canvas);
+ tex.colorSpace=T.SRGBColorSpace;
+
+ const sprite=new T.Sprite(
+  new T.SpriteMaterial({
+   map:tex,
+   transparent:true,
+   depthWrite:false
+  })
+ );
+
+ sprite.scale.set(1.05,1.05,1);
+ return sprite;
+}
+
+// 큐브 생성 위치 찾기
+function findCubePosition(){
+ for(let n=0;n<160;n++){
+  const x=(Math.random()-.5)*104;
+  const z=(Math.random()-.5)*104;
+
+  if(Math.hypot(x-hpos.x,z-hpos.z)<7)continue;
+
+  const blockedSpot=obstacles.some(o=>
+   Math.abs(x-o.x)<o.hx+1.1 &&
+   Math.abs(z-o.z)<o.hz+1.1
+  );
+
+  if(!blockedSpot)return new T.Vector3(x,0,z);
+ }
+
+ return new T.Vector3(0,0,18);
+}
+
+// SDG 파워 큐브 26개 생성
+function spawnSdgCubes(count=26){
+ for(const c of sdgCubes)scene.remove(c.group);
+ sdgCubes=[];
+
+ for(let i=0;i<count;i++){
+  const goal=Math.floor(Math.random()*SDG.length);
+  const color=SDG[goal][1];
+
+  const group=new T.Group();
+
+  const cube=new T.Mesh(
+   new T.BoxGeometry(.76,.76,.76),
+   new T.MeshStandardMaterial({
+    color,
+    roughness:.32,
+    metalness:.1,
+    emissive:color,
+    emissiveIntensity:.2
+   })
+  );
+
+  cube.castShadow=true;
+  group.add(cube);
+
+  group.add(
+   new T.LineSegments(
+    new T.EdgesGeometry(cube.geometry),
+    new T.LineBasicMaterial({
+     color:0xffffff,
+     transparent:true,
+     opacity:.95
+    })
+   )
+  );
+
+  const ring=new T.Mesh(
+   new T.TorusGeometry(.6,.045,8,28),
+   new T.MeshBasicMaterial({
+    color,
+    transparent:true,
+    opacity:.9
+   })
+  );
+
+  ring.rotation.x=Math.PI/2;
+  ring.position.y=-.27;
+  group.add(ring);
+
+  const label=cubeLabelSprite(goal);
+  label.position.y=.83;
+  group.add(label);
+
+  const pos=findCubePosition();
+
+  group.position.set(pos.x,.72,pos.z);
+  scene.add(group);
+
+  sdgCubes.push({
+   group,
+   goal,
+   label:SDG[goal][0],
+   phase:Math.random()*Math.PI*2
+  });
+ }
+}
+
+// 큐브 획득 판정
+function updateSdgCubes(dt,n){
+ for(let i=sdgCubes.length-1;i>=0;i--){
+  const c=sdgCubes[i];
+
+  c.group.rotation.y+=dt*1.35;
+  c.group.position.y=.72+Math.sin(n*.0025+c.phase)*.13;
+
+  // 플레이어가 획득
+  if(c.group.position.distanceTo(hero.position)<1.35){
+   playerPower++;
+   playerMaxHp+=8;
+   hp+=8;
+
+   say(
+    'SDG '+(c.goal+1)+' '+c.label+
+    ' 획득! 공격력 +1 · 최대 HP +8'
+   );
+
+   scene.remove(c.group);
+   sdgCubes.splice(i,1);
+   continue;
+  }
+
+  // AI도 큐브를 획득
+  for(const e of enemies){
+   if(e.dead)continue;
+
+   if(c.group.position.distanceTo(e.group.position)<1.3){
+    e.power=(e.power||0)+1;
+    e.maxHp+=8;
+    e.hp+=8;
+
+    scene.remove(c.group);
+    sdgCubes.splice(i,1);
+    break;
+   }
+  }
+ }
+}
+
+// 동물 캐릭터 생성
 function animal(k){
- let d=D[k],g=new T.Group();
- let fur=M(d[5]),cream=M(d[6]);
- let dark=M(0x342b29),white=M(0xffffff);
- let iris=M(0x283e50),pink=M(0xe98e91);
+ let d=D[k];
+ let g=new T.Group();
+
+ let fur=M(d[5]);
+ let cream=M(d[6]);
+ let dark=M(0x342b29);
+ let white=M(0xffffff);
+ let iris=M(0x283e50);
+ let pink=M(0xe98e91);
 
  let torso=new T.Group();
+ torso.position.y=0;
  g.add(torso);
 
  ball(torso,fur,[0,1.03,0],[.78,.88,.65]);
@@ -287,7 +545,10 @@ function animal(k){
   let pivot=new T.Group();
   pivot.position.set(x,1.35,.03);
   torso.add(pivot);
-  capsule(pivot,fur,[0,-.27,0],.19,.46);
+
+  let a=capsule(pivot,fur,[0,-.27,0],.19,.46);
+  a.rotation.z=x*.12;
+
   ball(pivot,fur,[0,-.5,.06],[.21,.19,.2]);
   arms.push(pivot);
  }
@@ -296,6 +557,7 @@ function animal(k){
   let pivot=new T.Group();
   pivot.position.set(x,.48,.04);
   torso.add(pivot);
+
   capsule(pivot,fur,[0,-.18,0],.19,.34);
   ball(pivot,cream,[0,-.31,.16],[.23,.12,.28]);
   legs.push(pivot);
@@ -310,12 +572,20 @@ function animal(k){
 
  if(k==='cat'){
   for(let x of [-.36,.36]){
-   let e=new T.Mesh(new T.ConeGeometry(.24,.56,32),fur);
+   let e=new T.Mesh(
+    new T.ConeGeometry(.24,.56,32),
+    fur
+   );
+
    e.position.set(x,.69,-.03);
    e.castShadow=true;
    head.add(e);
 
-   let inn=new T.Mesh(new T.ConeGeometry(.12,.34,24),pink);
+   let inn=new T.Mesh(
+    new T.ConeGeometry(.12,.34,24),
+    pink
+   );
+
    inn.position.set(x,.71,.11);
    head.add(inn);
   }
@@ -326,96 +596,50 @@ function animal(k){
 
  if(k==='dog'){
   for(let x of [-.43,.43]){
-   let e=ball(head,M(0x805537),[x,.21,-.12],[.19,.43,.17]);
+   let e=ball(
+    head,
+    M(0x805537),
+    [x,.21,-.12],
+    [.19,.43,.17]
+   );
+
    e.rotation.z=x*.5;
   }
 
   ball(head,cream,[0,-.11,.61],[.31,.22,.24]);
+
   let t=ball(torso,fur,[0,1.08,-.65],[.13,.4,.13]);
   t.rotation.x=-.6;
  }
 
  let sh=new T.Mesh(
   new T.CircleGeometry(.83,32),
-  new T.MeshBasicMaterial({color:0x24372a,transparent:true,opacity:.18})
+  new T.MeshBasicMaterial({
+   color:0x24372a,
+   transparent:true,
+   opacity:.18
+  })
  );
+
  sh.rotation.x=-Math.PI/2;
  sh.position.y=.02;
  g.add(sh);
 
- g.userData={torso,head,arms,legs,shadow:sh};
+ g.userData={
+  torso,
+  head,
+  arms,
+  legs,
+  shadow:sh,
+  baseHeadY:1.78
+ };
+
  return g;
 }
 
-// 캐릭터와 장애물 충돌
-function resolveCollisions(pos,radius=.58){
- pos.x=T.MathUtils.clamp(pos.x,-47.9+radius,47.9-radius);
- pos.z=T.MathUtils.clamp(pos.z,-47.9+radius,47.9-radius);
+// 공격 이펙트
+let fx=[];
 
- for(const o of obstacles){
-  const minX=o.x-o.hx,maxX=o.x+o.hx;
-  const minZ=o.z-o.hz,maxZ=o.z+o.hz;
-
-  const qx=T.MathUtils.clamp(pos.x,minX,maxX);
-  const qz=T.MathUtils.clamp(pos.z,minZ,maxZ);
-
-  let dx=pos.x-qx,dz=pos.z-qz;
-  const d2=dx*dx+dz*dz;
-
-  if(d2<radius*radius){
-   if(d2>1e-8){
-    const d=Math.sqrt(d2),push=radius-d;
-    pos.x+=dx/d*push;
-    pos.z+=dz/d*push;
-   }else{
-    const left=Math.abs(pos.x-minX);
-    const right=Math.abs(maxX-pos.x);
-    const top=Math.abs(pos.z-minZ);
-    const bottom=Math.abs(maxZ-pos.z);
-    const m=Math.min(left,right,top,bottom);
-
-    if(m===left)pos.x=minX-radius;
-    else if(m===right)pos.x=maxX+radius;
-    else if(m===top)pos.z=minZ-radius;
-    else pos.z=maxZ+radius;
-   }
-  }
- }
-
- pos.x=T.MathUtils.clamp(pos.x,-47.9+radius,47.9-radius);
- pos.z=T.MathUtils.clamp(pos.z,-47.9+radius,47.9-radius);
-}
-
-// 공격 경로 장애물 검사
-function segmentBlocked(a,b){
- for(const o of obstacles){
-  const minX=o.x-o.hx-.12,maxX=o.x+o.hx+.12;
-  const minZ=o.z-o.hz-.12,maxZ=o.z+o.hz+.12;
-
-  let t0=0,t1=1;
-  let dx=b.x-a.x,dz=b.z-a.z;
-
-  for(const [p,q] of [
-   [-dx,a.x-minX],
-   [dx,maxX-a.x],
-   [-dz,a.z-minZ],
-   [dz,maxZ-a.z]
-  ]){
-   if(Math.abs(p)<1e-9){
-    if(q<0){t0=2;break;}
-   }else{
-    const r=q/p;
-    if(p<0)t0=Math.max(t0,r);
-    else t1=Math.min(t1,r);
-   }
-  }
-
-  if(t0<=t1&&t0<=1&&t1>=0)return true;
- }
- return false;
-}
-
-// 이펙트
 function addFx(mesh,life,update){
  scene.add(mesh);
  fx.push({mesh,life,max:life,update});
@@ -424,15 +648,21 @@ function addFx(mesh,life,update){
 function slashEffect(color,side=0){
  let m=new T.Mesh(
   new T.TorusGeometry(1.15,.075,8,32,Math.PI*.82),
-  new T.MeshBasicMaterial({color,transparent:true,opacity:.95})
+  new T.MeshBasicMaterial({
+   color,
+   transparent:true,
+   opacity:.95
+  })
  );
 
  m.rotation.x=Math.PI/2;
+
  m.position.set(
   hero.position.x+Math.sin(hero.rotation.y)*.9,
-  .16,
+  0.16,
   hero.position.z+Math.cos(hero.rotation.y)*.9
  );
+
  m.rotation.z=hero.rotation.y+side;
 
  addFx(m,.32,(o,p)=>{
@@ -445,7 +675,10 @@ function impactEffect(pos,color=0xffe28a){
  let m=new T.Mesh(
   new T.RingGeometry(.25,.42,32),
   new T.MeshBasicMaterial({
-   color,transparent:true,opacity:.9,side:T.DoubleSide
+   color,
+   transparent:true,
+   opacity:.9,
+   side:T.DoubleSide
   })
  );
 
@@ -462,7 +695,11 @@ function dustEffect(pos,color=0xd7b18a){
  for(let i=0;i<9;i++){
   let m=new T.Mesh(
    new T.SphereGeometry(.12+Math.random()*.12,8,6),
-   new T.MeshBasicMaterial({color,transparent:true,opacity:.8})
+   new T.MeshBasicMaterial({
+    color,
+    transparent:true,
+    opacity:.8
+   })
   );
 
   m.position.set(
@@ -489,25 +726,46 @@ function attackVfx(){
  if(!hero)return;
 
  let p=hero.position.clone();
- let dir=new T.Vector3(
-  Math.sin(hero.rotation.y),0,Math.cos(hero.rotation.y)
- );
- let front=p.clone().addScaledVector(dir,1.5);
 
  if(kind==='bear'){
   slashEffect(0xffd27a,-.12);
   slashEffect(0xffa94d,.18);
-  impactEffect(front,0xffc36a);
-  dustEffect(front,0xd9aa72);
- }else if(kind==='cat'){
-  slashEffect(0xf5f5ff,-.4);
-  slashEffect(0xfff1c9,0);
-  slashEffect(0xf5f5ff,.4);
-  impactEffect(front,0xffffff);
- }else{
+
+  impactEffect(
+   p.clone().add(
+    new T.Vector3(
+     Math.sin(hero.rotation.y)*1.6,
+     0,
+     Math.cos(hero.rotation.y)*1.6
+    )
+   ),
+   0xffc36a
+  );
+ }
+ else if(kind==='cat'){
+  slashEffect(0xf5f5ff,-.32);
+  slashEffect(0xfff1c9,.32);
+ }
+ else{
   dustEffect(p,0xd8b28c);
-  dustEffect(front,0xffd08a);
-  impactEffect(front,0xffd16c);
+
+  let ring=new T.Mesh(
+   new T.RingGeometry(.3,.55,32),
+   new T.MeshBasicMaterial({
+    color:0xffd16c,
+    transparent:true,
+    opacity:.9,
+    side:T.DoubleSide
+   })
+  );
+
+  ring.rotation.x=-Math.PI/2;
+  ring.position.set(p.x,.1,p.z);
+
+  addFx(ring,.5,(o,t)=>{
+   o.scale.setScalar(1+t*3.8);
+   o.material.opacity=1-t;
+  });
  }
 }
 
@@ -516,191 +774,390 @@ function say(t){
  setTimeout(()=>$('msg').textContent='',1200);
 }
 
-// 조준선
-function createAimGuide(){
- const mat=new T.LineBasicMaterial({
-  color:0xfff4b0,transparent:true,opacity:.9
- });
-
- const geo=new T.BufferGeometry().setFromPoints([
-  new T.Vector3(),
-  new T.Vector3(0,0,1)
- ]);
-
- aimLine=new T.Line(geo,mat);
- scene.add(aimLine);
-
- const ring=new T.Mesh(
-  new T.RingGeometry(.38,.48,32),
-  new T.MeshBasicMaterial({
-   color:0xfff0a0,
-   transparent:true,
-   opacity:.95,
-   side:T.DoubleSide
-  })
- );
-
- ring.rotation.x=-Math.PI/2;
- scene.add(ring);
- aimTarget=ring;
-}
-
-function updateAimGuide(){
- if(!aimLine||!hero)return;
-
- const from=hero.position.clone();
- from.y=.09;
-
- const dir=new T.Vector3(
-  Math.sin(hero.rotation.y),0,Math.cos(hero.rotation.y)
- );
-
- const range=kind==='bear'?3:kind==='cat'?7:10;
- const to=from.clone().addScaledVector(dir,range);
-
- const arr=aimLine.geometry.attributes.position;
- arr.setXYZ(0,from.x,from.y,from.z);
- arr.setXYZ(1,to.x,to.y,to.z);
- arr.needsUpdate=true;
-
- aimTarget.position.set(aimPoint.x,.1,aimPoint.z);
-}
-
-// 마우스 조준 방향
-function updateAim(){
- if(!hero)return;
-
- raycaster.setFromCamera(mouse,camera);
- let hit=new T.Vector3();
-
- if(raycaster.ray.intersectPlane(aimPlane,hit)){
-  aimPoint.copy(hit);
-
-  let dx=hit.x-hero.position.x;
-  let dz=hit.z-hero.position.z;
-
-  if(Math.hypot(dx,dz)>.1){
-   let target=Math.atan2(dx,dz);
-
-   let diff=Math.atan2(
-    Math.sin(target-hero.rotation.y),
-    Math.cos(target-hero.rotation.y)
-   );
-
-   hero.rotation.y+=diff*(1-Math.exp(-18*(1/60)));
-  }
- }
-}
-
 // 전투 시작
 function start(){
  started=true;
+
  hp=D[kind][1];
- ehp=100;
+ playerMaxHp=D[kind][1];
+ playerPower=0;
  revived=false;
 
  velocity.set(0,0,0);
- dogLunge.set(0,0,0);
-
- hpos.set(-4,0,0);
- fpos.set(4,0,0);
-
- if(hero)scene.remove(hero);
- if(foe)scene.remove(foe);
+ hpos.set(0,0,0);
 
  hero=animal(kind);
- foe=animal('bear');
- foe.scale.setScalar(.9);
+ scene.add(hero);
 
- scene.add(hero,foe);
+ enemies=[];
 
- if(!aimGuide){
-  createAimGuide();
-  aimGuide=true;
- }
+ let spawns=[
+  [-22,-18],[22,-18],[-35,2],
+  [35,2],[-22,34],[22,34],
+  [-3,-39],[39,34],[-40,-34]
+ ];
+
+ let kinds=[
+  'bear','cat','dog',
+  'cat','bear','dog',
+  'cat','dog','bear'
+ ];
+
+ spawns.forEach((p,i)=>{
+  let k=kinds[i];
+  let g=animal(k);
+
+  let e={
+   id:i,
+   kind:k,
+   group:g,
+   pos:new T.Vector3(p[0],0,p[1]),
+   hp:D[k][1],
+   maxHp:D[k][1],
+   cool:1+Math.random()*1.5,
+   think:Math.random(),
+   power:0,
+   target:null,
+   strafe:Math.random()<.5?-1:1,
+   phase:Math.random()*6.28,
+   dead:false
+  };
+
+  g.position.copy(e.pos);
+  g.scale.setScalar(.92);
+
+  scene.add(g);
+  enemies.push(e);
+ });
+
+ spawnSdgCubes(26);
 
  $('menu').style.display='none';
  $('hud').style.display='block';
  $('help').style.display='block';
  $('ult').style.display='block';
- $('aim').style.display='block';
 
  $('name').textContent=D[kind][0];
- say('전투 시작!');
+
+ say('전투 시작! 생존자 10명!');
 }
 
 $('start').onclick=start;
 
-// 일반 공격
+// 플레이어 공격
 function attack(){
- if(!started)return;
+ let n=performance.now();
+ let d=D[kind];
 
- let n=performance.now(),d=D[kind];
  if(n-lastAttack<650)return;
 
  lastAttack=n;
  attackStart=n;
- attackAnimUntil=n+(kind==='dog'?460:360);
-
- const dir=new T.Vector3(
-  Math.sin(hero.rotation.y),0,Math.cos(hero.rotation.y)
- );
-
- if(kind==='dog'){
-  dogLunge.copy(dir).multiplyScalar(5.2);
- }
-
- const toEnemy=fpos.clone().sub(hpos);
- toEnemy.y=0;
-
- const distance=toEnemy.length();
- const reach=kind==='dog'?5.5:d[3]+1;
-
- const dot=distance>.001?
-  dir.dot(toEnemy.clone().normalize()):1;
-
- const inFront=dot>(kind==='cat'?.55:.7);
- const inRange=distance<=reach;
- const clearShot=!segmentBlocked(hpos,fpos);
 
  attackVfx();
 
- if(inFront&&inRange&&clearShot){
-  ehp-=d[2]+(kind==='dog'&&n<ultEnd?2:0);
+ attackAnimUntil=n+(kind==='dog'?460:360);
 
-  impactEffect(fpos.clone(),0xffffff);
-  dustEffect(fpos,0xffd08a);
+ if(kind==='dog'){
+  let dir=new T.Vector3(
+   Math.sin(hero.rotation.y),
+   0,
+   Math.cos(hero.rotation.y)
+  );
 
-  say(kind==='bear'?'앞발 휘두르기!':
-      kind==='cat'?'발톱 공격!':'돌진 물어뜯기!');
+  dogLunge.copy(dir).multiplyScalar(5.2);
+ }
 
-  if(ehp<=0){
-   ehp=100;
-   fpos.set(4,0,Math.random()*5-2.5);
-   foe.position.copy(fpos);
-   say('상대를 쓰러뜨렸다!');
+ let reach=
+  kind==='dog'?4.4:
+  kind==='cat'?7.2:2.7;
+
+ let forward=new T.Vector3(
+  Math.sin(hero.rotation.y),
+  0,
+  Math.cos(hero.rotation.y)
+ );
+
+ let target=null;
+ let best=Infinity;
+
+ for(let e of enemies){
+  if(e.dead)continue;
+
+  let v=e.pos.clone().sub(hpos);
+  let dist=v.length();
+
+  if(dist>reach)continue;
+
+  let dot=dist>.01?forward.dot(v.normalize()):1;
+
+  if(dot<-.15)continue;
+
+  if(dist<best){
+   best=dist;
+   target=e;
   }
+ }
+
+ if(target){
+  target.hp-=d[2]+playerPower+
+   (kind==='dog'&&n<ultEnd?2:0);
+
+  impactEffect(target.pos,0xffffff);
+  dustEffect(target.pos,0xffd08a);
+
+  if(target.hp<=0)killEnemy(target);
+
+  say(
+   kind==='bear'?'앞발 휘두르기!':
+   kind==='cat'?'할퀴기!':
+   '돌진 물어뜯기!'
+  );
+ }
+}
+
+// 상대 처치
+function killEnemy(e){
+ if(e.dead)return;
+
+ e.dead=true;
+ scene.remove(e.group);
+
+ impactEffect(e.pos,0xffe28a);
+ say('상대를 쓰러뜨렸다!');
+}
+
+// 벽 충돌 확인
+function blocked(a,b){
+ for(let o of obstacles){
+  let minX=o.x-o.hx-.55;
+  let maxX=o.x+o.hx+.55;
+  let minZ=o.z-o.hz-.55;
+  let maxZ=o.z+o.hz+.55;
+
+  let steps=6;
+
+  for(let i=1;i<steps;i++){
+   let t=i/steps;
+
+   let x=a.x+(b.x-a.x)*t;
+   let z=a.z+(b.z-a.z)*t;
+
+   if(x>minX&&x<maxX&&z>minZ&&z<maxZ)return true;
+  }
+ }
+
+ return false;
+}
+
+// AI 이동 충돌 처리
+function moveAround(pos,desired,dt,radius=.55){
+ let next=pos.clone().addScaledVector(desired,dt);
+
+ for(let o of obstacles){
+  let dx=next.x-o.x;
+  let dz=next.z-o.z;
+
+  let px=o.hx+radius;
+  let pz=o.hz+radius;
+
+  if(Math.abs(dx)<px&&Math.abs(dz)<pz){
+   let ox=px-Math.abs(dx);
+   let oz=pz-Math.abs(dz);
+
+   if(ox<oz){
+    next.x=o.x+Math.sign(dx||1)*px;
+   }else{
+    next.z=o.z+Math.sign(dz||1)*pz;
+   }
+  }
+ }
+
+ next.x=T.MathUtils.clamp(next.x,-57,57);
+ next.z=T.MathUtils.clamp(next.z,-57,57);
+
+ pos.copy(next);
+}
+
+// 플레이어 피해
+function damagePlayer(amount){
+ hp-=amount;
+
+ if(hp<=0){
+  if(kind==='cat'&&!revived){
+   revived=true;
+   hp=D.cat[1];
+   say('고양이 부활!');
+  }else{
+   hp=playerMaxHp;
+   hpos.set(0,0,0);
+   velocity.set(0,0,0);
+   say('다시 전투에 참가합니다!');
+  }
+ }
+}
+
+// AI 전투 및 행동
+function updateAI(dt,n){
+ let alive=enemies.filter(e=>!e.dead);
+
+ for(let e of alive){
+  e.cool-=dt;
+  e.think-=dt;
+  e.phase+=dt*4;
+
+  let myTarget=e.target;
+
+  if(e.think<=0||!myTarget||myTarget.dead){
+   let candidates=[
+    {
+     player:true,
+     pos:hpos,
+     hp,
+     maxHp:D[kind][1],
+     dead:false
+    },
+    ...alive.filter(o=>o!==e)
+   ];
+
+   let scored=candidates
+    .filter(o=>!o.dead&&o.hp>0)
+    .map(o=>{
+     let dist=e.pos.distanceTo(o.pos);
+     let playerPenalty=o.player?7:0;
+     let weakBonus=(1-o.hp/o.maxHp)*3;
+     let noise=Math.random()*5;
+
+     return {
+      o,
+      score:dist+playerPenalty-weakBonus+noise
+     };
+    })
+    .sort((a,b)=>a.score-b.score);
+
+   e.target=scored[0]?.o||null;
+   e.think=.45+Math.random()*.65;
+
+   if(Math.random()<.22)e.strafe*=-1;
+  }
+
+  let t=e.target;
+  if(!t)continue;
+
+  let targetPos=t.pos;
+
+  let delta=targetPos.clone().sub(e.pos);
+  let dist=delta.length();
+  let dir=delta.normalize();
+
+  let data=D[e.kind];
+
+  let attackRange=
+   e.kind==='cat'?7:
+   e.kind==='dog'?5.5:2.7;
+
+  let desired=new T.Vector3();
+
+  // 캐릭터별 행동 성격
+  let low=e.hp/e.maxHp<.28;
+  let canSee=!blocked(e.pos,targetPos);
+
+  if(low&&dist<11){
+   desired.copy(dir).multiplyScalar(-1.15);
+  }
+  else if(dist>attackRange*.82||!canSee){
+   desired.copy(dir).multiplyScalar(1);
+  }
+  else{
+   desired.set(
+    -dir.z*e.strafe,
+    0,
+    dir.x*e.strafe
+   ).multiplyScalar(e.kind==='cat'?.9:.48);
+
+   if(e.kind==='bear'&&dist>2.5){
+    desired.addScaledVector(dir,.45);
+   }
+  }
+
+  // 이동 및 회피
+  let spd=(data[4]*.30)*(e.kind==='dog'?1.05:1);
+
+  if(low)spd*=1.12;
+
+  if(desired.lengthSq()>.01){
+   desired.normalize().multiplyScalar(spd);
+  }
+
+  moveAround(e.pos,desired,dt,.65);
+  e.group.position.copy(e.pos);
+
+  // 상대 방향 바라보기
+  let face=targetPos.clone().sub(e.pos);
+
+  let fy=Math.atan2(face.x,face.z);
+
+  let fd=Math.atan2(
+   Math.sin(fy-e.group.rotation.y),
+   Math.cos(fy-e.group.rotation.y)
+  );
+
+  e.group.rotation.y+=fd*(1-Math.exp(-9*dt));
+
+  e.group.userData.torso.position.y=
+   Math.sin(n*.003+e.phase)*.025;
+
+  // AI 공격
+  if(dist<attackRange&&canSee&&e.cool<=0){
+   e.cool=
+    e.kind==='cat'?1.05:
+    e.kind==='dog'?1.25:1.65;
+
+   let dmg=(data[2]+(e.power||0))*
+    (e.kind==='bear'?.78:.68);
+
+   if(t.player){
+    damagePlayer(dmg);
+   }
+   else if(t&&!t.dead){
+    t.hp-=dmg;
+
+    if(t.hp<=0)killEnemy(t);
+   }
+
+   impactEffect(
+    targetPos,
+    e.kind==='bear'?0xffc36a:0xffe9a6
+   );
+  }
+ }
+
+ if(alive.length===0){
+  say('승리! 모든 상대를 쓰러뜨렸어요!');
+  started=false;
  }
 }
 
 // 궁극기
 function ultimate(){
  let n=performance.now();
+
  if(n<ultReady)return;
 
  ultReady=n+9000;
 
  if(kind==='bear'){
   say('땅 구르기!');
-  impactEffect(hpos.clone(),0xffc36a);
- }else if(kind==='cat'){
+ }
+ else if(kind==='cat'){
   if(!revived){
    revived=true;
    say('두 개의 목숨! 부활 준비 완료');
   }else{
    say('부활 기회를 이미 사용했어요');
   }
- }else{
+ }
+ else{
   ultEnd=n+5000;
   say('광견 모드! 5초 동안 강화');
  }
@@ -708,6 +1165,7 @@ function ultimate(){
 
 $('ult').onclick=ultimate;
 
+// 키보드 입력
 document.addEventListener('keydown',e=>{
  keys[e.code]=true;
 
@@ -719,23 +1177,32 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyQ')ultimate();
 });
 
-document.addEventListener('keyup',e=>keys[e.code]=false);
-
-// 마우스 위치 추적
-renderer.domElement.addEventListener('mousemove',e=>{
- mouse.x=(e.clientX/innerWidth)*2-1;
- mouse.y=-(e.clientY/innerHeight)*2+1;
-
- $('aim').style.left=e.clientX+'px';
- $('aim').style.top=e.clientY+'px';
+document.addEventListener('keyup',e=>{
+ keys[e.code]=false;
 });
 
+// 마우스 입력
 renderer.domElement.addEventListener('click',()=>{
- if(started)attack();
+ if(started){
+  renderer.domElement.requestPointerLock?.();
+  attack();
+ }
+});
+
+document.addEventListener('mousemove',e=>{
+ if(document.pointerLockElement===renderer.domElement){
+  yaw-=e.movementX*.003;
+  pitch=T.MathUtils.clamp(
+   pitch-e.movementY*.002,
+   -.1,
+   .8
+  );
+ }
 });
 
 // 게임 루프
 let clock=new T.Clock();
+let walkPhase=0;
 
 function loop(){
  requestAnimationFrame(loop);
@@ -744,57 +1211,82 @@ function loop(){
  let n=performance.now();
 
  if(started){
+
+  // 이동 입력
   let x=(keys.KeyD?1:0)-(keys.KeyA?1:0);
   let z=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+
   let len=Math.hypot(x,z)||1;
 
-  let speed=(D[kind][4]+(kind==='dog'&&n<ultEnd?2:0))*.34;
+  let speed=
+   (D[kind][4]+(kind==='dog'&&n<ultEnd?2:0))*.34;
 
-  let desired=new T.Vector3(
-   x/len*speed,0,z/len*speed
-  );
+  let f=new T.Vector3(0,0,-1);
+  let r=new T.Vector3(1,0,0);
 
-  let moving=x!==0||z!==0;
+  let desired=f.multiplyScalar(-z/len*speed)
+   .add(r.multiplyScalar(x/len*speed));
+
+  let moving=len!==1||x!==0||z!==0;
 
   velocity.lerp(
    desired,
    1-Math.exp(-(moving?10:7)*dt)
   );
 
-  if(!moving)velocity.multiplyScalar(Math.exp(-3*dt));
+  if(!moving){
+   velocity.multiplyScalar(Math.exp(-3*dt));
+  }
 
-  // 벽 충돌: 벽을 통과하지 않고 옆으로 이동
-  hpos.x+=velocity.x*dt;
-  resolveCollisions(hpos);
+  hpos.addScaledVector(velocity,dt);
 
-  hpos.z+=velocity.z*dt;
-  resolveCollisions(hpos);
+  hpos.x=T.MathUtils.clamp(hpos.x,-57,57);
+  hpos.z=T.MathUtils.clamp(hpos.z,-57,57);
 
-  // 강아지 돌진
+  // 강아지 공격 돌진
   if(kind==='dog'&&dogLunge.lengthSq()>.01){
    let step=dogLunge.clone().multiplyScalar(dt*5.5);
 
    hpos.add(step);
-   resolveCollisions(hpos);
 
    dogLunge.multiplyScalar(Math.exp(-7.5*dt));
 
-   if(dogLunge.length()<.12)dogLunge.set(0,0,0);
+   if(dogLunge.length()<.12){
+    dogLunge.set(0,0,0);
+   }
 
-   dustEffect(hpos,0xd8b28c);
+   hpos.x=T.MathUtils.clamp(hpos.x,-57,57);
+   hpos.z=T.MathUtils.clamp(hpos.z,-57,57);
   }
 
   hero.position.copy(hpos);
 
   let actualSpeed=velocity.length();
+
+  // 캐릭터가 이동 방향을 바라보도록 회전
+  if(actualSpeed>.16){
+   let targetYaw=Math.atan2(velocity.x,velocity.z);
+
+   let delta=Math.atan2(
+    Math.sin(targetYaw-hero.rotation.y),
+    Math.cos(targetYaw-hero.rotation.y)
+   );
+
+   hero.rotation.y+=delta*(1-Math.exp(-13*dt));
+  }
+
+  // 걷기 애니메이션
   walkPhase+=dt*(5+actualSpeed*2.1);
 
   let parts=hero.userData;
+
   let gait=Math.min(actualSpeed/2.2,1);
   let swing=Math.sin(walkPhase)*.62*gait;
+
   let idleBreath=Math.sin(n*.0022)*.018;
 
-  parts.torso.position.y=idleBreath+
+  parts.torso.position.y=
+   idleBreath+
    (gait>.03?Math.abs(Math.sin(walkPhase*2))*.045*gait:0);
 
   parts.torso.scale.set(
@@ -805,13 +1297,33 @@ function loop(){
 
   parts.head.rotation.x=Math.sin(walkPhase*2)*.035*gait;
 
+  parts.head.rotation.z=T.MathUtils.lerp(
+   parts.head.rotation.z,
+   0,
+   1-Math.exp(-8*dt)
+  );
+
   parts.legs[0].rotation.x=swing;
   parts.legs[1].rotation.x=-swing;
 
   parts.arms[0].rotation.x=-swing*.72;
   parts.arms[1].rotation.x=swing*.72;
 
-  // 공격 모션
+  // 몸의 방향 전환
+  let turn=actualSpeed>.15?
+   T.MathUtils.clamp(
+    Math.atan2(velocity.x,velocity.z)-hero.rotation.y,
+    -.5,
+    .5
+   ):0;
+
+  hero.rotation.z=T.MathUtils.lerp(
+   hero.rotation.z,
+   -turn*.13,
+   1-Math.exp(-7*dt)
+  );
+
+  // 공격 애니메이션
   let attackProgress=n<attackAnimUntil?
    (n-attackStart)/(attackAnimUntil-attackStart):0;
 
@@ -821,10 +1333,13 @@ function loop(){
    );
 
    if(kind==='bear'){
+    // 곰: 앞발 휘두르기
     parts.arms[0].rotation.x=-.25-pulse*1.75;
     parts.arms[1].rotation.x=-.25-pulse*1.75;
     parts.torso.rotation.x=-pulse*.2;
-   }else if(kind==='cat'){
+   }
+   else if(kind==='cat'){
+    // 고양이: 발톱 할퀴기
     parts.arms[0].rotation.x=-.2-pulse*1.35;
     parts.arms[0].rotation.z=-pulse*.42;
 
@@ -833,7 +1348,9 @@ function loop(){
 
     parts.torso.rotation.x=-pulse*.08;
     parts.head.rotation.x=-pulse*.12;
-   }else{
+   }
+   else{
+    // 강아지: 물어뜯기
     parts.torso.rotation.x=-pulse*.48;
     parts.head.rotation.x=pulse*.42;
 
@@ -843,64 +1360,26 @@ function loop(){
     parts.legs[0].rotation.x=-.25-pulse*.45;
     parts.legs[1].rotation.x=-.25-pulse*.45;
    }
-  }else{
+  }
+  else{
    parts.torso.rotation.x=T.MathUtils.lerp(
-    parts.torso.rotation.x,0,1-Math.exp(-10*dt)
+    parts.torso.rotation.x,
+    0,
+    1-Math.exp(-10*dt)
    );
 
-   parts.arms[0].rotation.z=T.MathUtils.lerp(
-    parts.arms[0].rotation.z,0,1-Math.exp(-10*dt)
-   );
-
-   parts.arms[1].rotation.z=T.MathUtils.lerp(
-    parts.arms[1].rotation.z,0,1-Math.exp(-10*dt)
+   parts.head.rotation.x=T.MathUtils.lerp(
+    parts.head.rotation.x,
+    Math.sin(walkPhase*2)*.035*gait,
+    1-Math.exp(-10*dt)
    );
   }
 
-  // 적 추적 및 장애물 충돌
-  let to=hpos.clone().sub(fpos);
+  // AI와 SDG 큐브 업데이트
+  updateAI(dt,n);
+  updateSdgCubes(dt,n);
 
-  if(to.length()>2.1){
-   to.normalize();
-
-   const next=fpos.clone().addScaledVector(to,1.1*dt);
-
-   resolveCollisions(next,.55);
-   fpos.copy(next);
-  }
-
-  foe.position.copy(fpos);
-
-  let fy=Math.atan2(hpos.x-fpos.x,hpos.z-fpos.z);
-  let fd=Math.atan2(
-   Math.sin(fy-foe.rotation.y),
-   Math.cos(fy-foe.rotation.y)
-  );
-
-  foe.rotation.y+=fd*(1-Math.exp(-8*dt));
-
-  foe.userData.torso.position.y=Math.sin(n*.002)*.018;
-  foe.userData.head.rotation.x=Math.sin(n*.0017)*.025;
-
-  // 적 접촉 피해
-  if(fpos.distanceTo(hpos)<1.7&&Math.random()<.006){
-   hp-=5;
-
-   if(hp<=0){
-    if(kind==='cat'&&!revived){
-     revived=true;
-     hp=D.cat[1];
-     say('고양이 부활!');
-    }else{
-     hp=D[kind][1];
-     hpos.set(-4,0,0);
-     velocity.set(0,0,0);
-     say('훈련 재시작');
-    }
-   }
-  }
-
-  // 카메라 시야와 높이 유지
+  // 카메라
   let cam=hpos.clone().add(new T.Vector3(0,23,7.5));
 
   camera.position.lerp(
@@ -909,20 +1388,22 @@ function loop(){
   );
 
   camera.lookAt(hpos.x,0,hpos.z);
-  camera.updateMatrixWorld();
 
-  updateAim();
-  updateAimGuide();
-
-  $('hp').style.width=hp/D[kind][1]*100+'%';
+  // HUD
+  $('hp').style.width=hp/playerMaxHp*100+'%';
 
   $('stats').textContent=
-   'HP '+hp+' / '+D[kind][1]+' · 상대 HP '+Math.max(0,ehp);
+   'HP '+Math.max(0,Math.ceil(hp))+
+   ' / '+playerMaxHp+
+   ' · SDG 큐브 '+playerPower+
+   ' · 공격력 +'+playerPower+
+   ' · 남은 상대 '+enemies.filter(e=>!e.dead).length+'명';
 
   $('ult').innerHTML=
    kind==='bear'?'땅 구르기<br>Q':
-   kind==='cat'?(revived?'부활 준비됨':'두 개의 목숨<br>Q'):
-   (n<ultEnd?'광견 모드!':'광견<br>Q');
+   kind==='cat'?
+    (revived?'부활 준비됨':'두 개의 목숨<br>Q'):
+    (n<ultEnd?'광견 모드!':'광견<br>Q');
  }
 
  // 이펙트 업데이트
@@ -932,13 +1413,16 @@ function loop(){
   e.life-=dt;
 
   let p=1-e.life/e.max;
+
   e.update(e.mesh,p);
 
   if(e.life<=0){
    scene.remove(e.mesh);
    e.mesh.geometry.dispose();
 
-   if(e.mesh.material.dispose)e.mesh.material.dispose();
+   if(e.mesh.material.dispose){
+    e.mesh.material.dispose();
+   }
 
    fx.splice(i,1);
   }
@@ -949,6 +1433,7 @@ function loop(){
 
 loop();
 
+// 화면 크기 변경
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
