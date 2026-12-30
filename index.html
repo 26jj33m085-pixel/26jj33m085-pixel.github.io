@@ -3,657 +3,421 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>츠쿠요미 - 밤의 축제</title>
 <style>
 *{box-sizing:border-box}
-html,body{
- margin:0;width:100%;height:100%;overflow:hidden;
- background:#090a1b;color:white;
- font-family:system-ui,"Noto Sans KR",sans-serif
-}
-canvas{display:block;width:100%;height:100%}
-#hud{
- position:fixed;inset:0;z-index:2;
- pointer-events:none;display:block
-}
-.pill{
- position:absolute;top:18px;left:18px;
- border:1px solid #f8d1b45c;
- background:#110c23c4;padding:9px 13px;
- border-radius:99px;font-size:12px;color:#ffe6cd
-}
-#location{
- position:absolute;top:20px;right:20px;
- text-align:right;color:#ffe4d7;font-size:13px
-}
-#location small{
- display:block;font-size:10px;
- color:#d9c5d9;margin-top:5px
-}
-#crosshair{
- position:absolute;left:50%;top:50%;
- width:5px;height:5px;border-radius:50%;
- background:#fff3dc;transform:translate(-50%,-50%)
-}
-#bottom{
- position:absolute;left:50%;bottom:22px;
- transform:translateX(-50%);
- background:#0e0a1eaa;
- border:1px solid #f8d1b43d;
- border-radius:99px;padding:10px 17px;
- color:#f6ddea;font-size:11px;white-space:nowrap
-}
-#pause{
- display:none;position:fixed;inset:0;z-index:5;
- place-items:center;background:#090819aa;
- backdrop-filter:blur(5px)
-}
-.pauseBox{
- padding:25px 35px;text-align:center;
- border:1px solid #ffd7ba66;
- border-radius:20px;background:#1a102be8
-}
-@media(max-width:600px){
- #bottom{font-size:10px}
- .pill{top:12px;left:12px}
-}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090d25;color:white;font-family:system-ui,"Noto Sans KR",sans-serif}
+canvas{display:block}
+#loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#090d25;color:#ffe5d2;text-align:center;padding:25px}
+#loading h1{font-size:34px;letter-spacing:7px}
+#loading p{color:#c8bad8}
+#error{display:none;max-width:600px;color:#ffb6b6;white-space:pre-wrap}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none;display:none}
+.pill{position:absolute;top:18px;left:18px;background:#110c23cc;border:1px solid #f8d1b45c;padding:10px 15px;border-radius:30px;font-size:12px}
+#location{position:absolute;right:20px;top:20px;text-align:right;color:#ffe4d7;font-size:13px}
+#location small{display:block;color:#d9c5d9;margin-top:5px;font-size:10px}
+#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff3dc;transform:translate(-50%,-50%)}
+#bottom{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);background:#0e0a1eaa;border:1px solid #f8d1b43d;border-radius:30px;padding:10px 17px;color:#f6ddea;font-size:11px;white-space:nowrap}
+#hint{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:#170f2bd9;padding:12px 18px;border-radius:12px;color:#ffe5d2;font-size:13px;text-align:center}
+#pause{display:none;position:fixed;inset:0;z-index:10;place-items:center;background:#090819aa;backdrop-filter:blur(5px)}
+.pauseBox{padding:25px 35px;text-align:center;border:1px solid #ffd7ba66;border-radius:20px;background:#1a102be8}
+.pauseBox button{background:#a84b75;color:white;border:0;border-radius:10px;padding:12px 22px;font-size:15px;cursor:pointer}
 </style>
 </head>
 <body>
+<div id="loading">
+ <div>
+  <h1>TSUKUYOMI</h1>
+  <p id="loadText">밤의 축제를 준비하고 있습니다...</p>
+  <div id="error"></div>
+ </div>
+</div>
 
 <div id="hud">
  <div class="pill">● 축제 산책 중 · 자유 탐험</div>
- <div id="location">
-  밤의 등불 거리
-  <small>TSUKUYOMI STREET</small>
- </div>
+ <div id="location">밤의 등불 거리<small>TSUKUYOMI STREET</small></div>
  <div id="crosshair"></div>
- <div id="bottom">
-  WASD 이동 / 마우스로 둘러보기 / Shift 달리기 / ESC 멈춤
- </div>
+ <div id="bottom">WASD 이동 / 마우스로 둘러보기 / Shift 달리기 / ESC 멈춤</div>
+ <div id="hint">화면을 클릭하면 마우스로 시점을 조작할 수 있어요.</div>
 </div>
 
 <div id="pause">
  <div class="pauseBox">
   <h2>잠시 쉬어가기</h2>
   <p>화면을 클릭하면 다시 축제로 돌아갑니다.</p>
+  <button id="resume">축제로 돌아가기</button>
  </div>
 </div>
 
-<script type="module">
-import * as THREE from
- "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+<script>
+(async function(){
+const loading=document.getElementById("loading");
+const loadText=document.getElementById("loadText");
+const errorBox=document.getElementById("error");
 
+function fail(message){
+ loadText.textContent="게임을 불러오지 못했습니다.";
+ errorBox.style.display="block";
+ errorBox.textContent=message;
+}
+
+let THREE;
+const urls=[
+ "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+ "https://unpkg.com/three@0.160.0/build/three.module.js"
+];
+
+for(const url of urls){
+ try{
+  loadText.textContent="게임 엔진을 연결하고 있습니다...";
+  THREE=await import(url);
+  break;
+ }catch(e){
+  console.warn("엔진 연결 재시도:",e);
+ }
+}
+
+if(!THREE){
+ fail("Three.js를 불러오지 못했습니다.\n인터넷 연결을 확인한 뒤 새로고침해 주세요.");
+ return;
+}
+
+try{
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x090d25);
-scene.fog=new THREE.FogExp2(0x10112c,.009);
+scene.fog=new THREE.FogExp2(0x10112c,.008);
 
-const camera=new THREE.PerspectiveCamera(
- 76,innerWidth/innerHeight,.08,260
-);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,300);
 camera.rotation.order="YXZ";
 camera.position.set(0,1.68,34);
 
-const renderer=new THREE.WebGLRenderer({
- antialias:true,
- powerPreference:"high-performance"
-});
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.22;
-document.body.appendChild(renderer.domElement);
+renderer.toneMappingExposure=1.25;
+renderer.domElement.style.position="fixed";
+renderer.domElement.style.inset="0";
+renderer.domElement.style.zIndex="0";
+document.body.insertBefore(renderer.domElement,document.body.firstChild);
 
-scene.add(new THREE.HemisphereLight(
- 0x9bbaff,0x301b45,1.12
-));
+scene.add(new THREE.HemisphereLight(0xa9c6ff,0x35203e,1.4));
 
-const moon=new THREE.DirectionalLight(0x9ebaff,1);
-moon.position.set(-28,45,-25);
+const moon=new THREE.DirectionalLight(0xb3caff,1.2);
+moon.position.set(-25,40,-25);
 scene.add(moon);
 
-const mat=(color,roughness=.82,metalness=0)=>
- new THREE.MeshStandardMaterial({
-  color,roughness,metalness
- });
-
-const wood=mat(0x542f3c);
-const darkWood=mat(0x261d34);
-const wallMat=mat(0x382941);
-const stone=mat(0x38374b);
-const gold=mat(0xffc76d,.34,.36);
-
-const lights=[];
+const material=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const wood=material(0x542f3c);
+const darkWood=material(0x261d34);
+const wallMat=material(0x382941);
+const stone=material(0x414057);
+const gold=material(0xffc76d,.35,.25);
 const solids=[];
+const animatedLights=[];
 
-function addBox(x,y,z,w,h,d,material,solid=false){
- const m=new THREE.Mesh(
-  new THREE.BoxGeometry(w,h,d),material
- );
- m.position.set(x,y,z);
- scene.add(m);
+function box(x,y,z,w,h,d,mat,solid=false){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ mesh.position.set(x,y,z);
+ scene.add(mesh);
  if(solid)solids.push({x,z,hx:w/2,hz:d/2});
- return m;
+ return mesh;
 }
 
 function pointLight(x,y,z,color,intensity=2,distance=15){
- const l=new THREE.PointLight(color,intensity,distance,2);
- l.position.set(x,y,z);
- scene.add(l);
- lights.push({
-  light:l,base:intensity,phase:Math.random()*6.28
- });
+ const light=new THREE.PointLight(color,intensity,distance,2);
+ light.position.set(x,y,z);
+ scene.add(light);
+ animatedLights.push({light,intensity,phase:Math.random()*6.28});
 }
 
-// 바닥
-addBox(0,-.23,-30,52,.45,174,stone);
-addBox(0,-.46,-30,66,.12,180,mat(0x17182f));
+function signTexture(text){
+ const c=document.createElement("canvas");
+ c.width=256;c.height=420;
+ const g=c.getContext("2d");
+ g.fillStyle="#26172f";g.fillRect(0,0,256,420);
+ g.strokeStyle="#ffc7a2";g.lineWidth=9;g.strokeRect(8,8,240,404);
+ g.fillStyle="#ffe4cd";g.font="bold 150px serif";
+ g.textAlign="center";g.textBaseline="middle";
+ g.shadowColor="#ff7cc8";g.shadowBlur=24;
+ g.fillText(text,128,190);
+ g.font="27px sans-serif";g.fillText("TSUKUYOMI",128,340);
+ const t=new THREE.CanvasTexture(c);
+ t.colorSpace=THREE.SRGBColorSpace;
+ return t;
+}
+
+function sign(text,x,y,z,w=1.4,h=2.5){
+ const mesh=new THREE.Mesh(
+  new THREE.PlaneGeometry(w,h),
+  new THREE.MeshBasicMaterial({map:signTexture(text),side:THREE.DoubleSide})
+ );
+ mesh.position.set(x,y,z);
+ scene.add(mesh);
+}
+
+function lantern(x,y,z,s=1,color=0xff713e){
+ const group=new THREE.Group();
+ const body=new THREE.Mesh(
+  new THREE.CylinderGeometry(.42*s,.5*s,.95*s,12),
+  new THREE.MeshStandardMaterial({color:0xe94f42,roughness:.42,emissive:color,emissiveIntensity:.65})
+ );
+ group.add(body);
+ const top=new THREE.Mesh(new THREE.CylinderGeometry(.36*s,.36*s,.09*s,12),gold);
+ top.position.y=.49*s;group.add(top);
+ const bottom=top.clone();bottom.position.y=-.49*s;group.add(bottom);
+ group.position.set(x,y,z);scene.add(group);
+ if(s>.7)pointLight(x,y,z,color,.65,9);
+}
+
+function roof(x,y,z,w,d){
+ const group=new THREE.Group();
+ const base=new THREE.Mesh(new THREE.BoxGeometry(w,.24,d),material(0x20223d,.5,.18));
+ base.position.y=y;group.add(base);
+ for(const side of [-1,1]){
+  const wing=new THREE.Mesh(new THREE.BoxGeometry(w+.9,.22,d*.35),material(0x171d34,.42,.18));
+  wing.position.set(0,y-.18,side*d*.34);
+  wing.rotation.x=side*-.12;group.add(wing);
+ }
+ const ridge=new THREE.Mesh(new THREE.BoxGeometry(w+.5,.22,.32),gold);
+ ridge.position.set(0,y+.15,0);group.add(ridge);
+ group.position.set(x,0,z);scene.add(group);
+}
+
+function house(x,z,w=8,h=10){
+ box(x,h/2,z,w,h,w*.72,wallMat,true);
+ box(x,1.8,z+w*.37,w*.5,3,.22,darkWood);
+ roof(x,h+.1,z,w+1,w*.72);
+ for(let yy=3;yy<h-1;yy+=3){
+  for(const side of [-1,1]){
+   box(x+side*w*.29,yy,z+w*.366,.75,1.5,.08,material(0x6a334b));
+  }
+ }
+ sign(["祭","夜店","花火","甘味"][Math.floor(Math.random()*4)],x,h*.56,z+w*.39,1.5,2.6);
+}
+
+function stall(x,z){
+ const g=new THREE.Group();
+ const table=new THREE.Mesh(new THREE.BoxGeometry(6,1.05,3),wood);
+ table.position.y=1.25;g.add(table);
+ const counter=new THREE.Mesh(new THREE.BoxGeometry(6.1,.18,3.1),gold);
+ counter.position.y=1.82;g.add(counter);
+ const canopy=new THREE.Mesh(new THREE.BoxGeometry(6.8,.25,3.8),material(0x9b354b));
+ canopy.position.y=4.25;g.add(canopy);
+ for(const xx of [-2.8,2.8]){
+  for(const zz of [-1.45,1.45]){
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,4.1,8),darkWood);
+   post.position.set(xx,2.12,zz);g.add(post);
+  }
+ }
+ g.position.set(x,0,z);scene.add(g);
+ solids.push({x,z,hx:3.45,hz:2});
+ lantern(x-2.3,3.05,z+2.08,.76,0xffa14e);
+ lantern(x+2.3,3.05,z+2.08,.76,0xff8356);
+ sign(["団子","金魚","お面","桜"][Math.floor(Math.random()*4)],x,3.45,z+1.98,1.1,1.5);
+}
+
+function torii(z){
+ const red=material(0xb53d48,.44);
+ for(const x of [-8.8,8.8]){
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(.28,.36,8,12),red);
+  p.position.set(x,4,z);scene.add(p);
+ }
+ box(0,8,z,21,.55,1.05,material(0xe45d60));
+ box(0,8.48,z,23,.34,1.4,darkWood);
+}
+
+function sakura(x,z){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,5,9),material(0x5a3443));
+ trunk.position.set(x,2.5,z);scene.add(trunk);
+ for(let i=0;i<18;i++){
+  const a=Math.random()*Math.PI*2,r=Math.random()*2.4;
+  const b=new THREE.Mesh(
+   new THREE.IcosahedronGeometry(.7+Math.random()*.55,1),
+   new THREE.MeshStandardMaterial({
+    color:[0xf18bbd,0xffb3ce,0xb96ca8][i%3],
+    roughness:.9,emissive:0x6b1d50,emissiveIntensity:.22
+   })
+  );
+  b.position.set(x+Math.cos(a)*r,4.2+Math.random()*2.4,z+Math.sin(a)*r);
+  scene.add(b);
+ }
+ pointLight(x,5,z,0xff82c8,1.1,14);
+}
+
+// 축제 거리 바닥
+box(0,-.23,-30,52,.45,174,stone);
+box(0,-.46,-30,66,.12,180,material(0x17182f));
 
 for(let z=52;z>-115;z-=4){
  for(let x=-23;x<=23;x+=4){
   if(Math.abs(x)<7)continue;
-  addBox(
-   x,-.005,z,3.82,.025,3.82,
-   mat(
-    (Math.floor(z/4)+Math.floor(x/4))%2
-     ?0x494458:0x414057
-   )
-  );
+  box(x,-.005,z,3.82,.025,3.82,material((Math.floor(z/4)+Math.floor(x/4))%2?0x494458:0x414057));
  }
 }
 
-// 간판
-function makeSign(label){
- const c=document.createElement("canvas");
- c.width=256;c.height=420;
- const g=c.getContext("2d");
-
- g.fillStyle="#26172f";
- g.fillRect(0,0,256,420);
-
- g.strokeStyle="#ffc7a2";
- g.lineWidth=9;
- g.strokeRect(8,8,240,404);
-
- g.fillStyle="#ffe4cd";
- g.font="bold 152px serif";
- g.textAlign="center";
- g.textBaseline="middle";
- g.shadowColor="#ff7cc8";
- g.shadowBlur=24;
- g.fillText(label,128,190);
-
- g.font="28px sans-serif";
- g.fillText("TSUKUYOMI",128,340);
-
- const t=new THREE.CanvasTexture(c);
- t.colorSpace=THREE.SRGBColorSpace;
-
- return new THREE.Mesh(
-  new THREE.PlaneGeometry(1,1),
-  new THREE.MeshBasicMaterial({map:t})
- );
-}
-
-// 일본풍 지붕
-function roof(x,y,z,w,d){
- const g=new THREE.Group();
-
- const base=new THREE.Mesh(
-  new THREE.BoxGeometry(w,.24,d),
-  mat(0x20223d,.5,.18)
- );
- base.position.y=y;
- g.add(base);
-
- for(const side of [-1,1]){
-  const wing=new THREE.Mesh(
-   new THREE.BoxGeometry(w+.9,.22,d*.35),
-   mat(0x171d34,.42,.18)
-  );
-  wing.position.set(0,y-.18,side*d*.34);
-  wing.rotation.x=side*-.12;
-  g.add(wing);
- }
-
- const ridge=new THREE.Mesh(
-  new THREE.BoxGeometry(w+.5,.22,.32),gold
- );
- ridge.position.set(0,y+.15,0);
- g.add(ridge);
-
- g.position.set(x,0,z);
- scene.add(g);
-}
-
-function buildHouse(x,z,w=9,h=10){
- addBox(x,h/2,z,w,h,w*.72,wallMat,true);
- addBox(x,1.8,z+w*.37,w*.5,3,.22,darkWood);
-
- roof(x,h+.1,z,w+1,w*.72);
-
- for(let yy=3;yy<h-1;yy+=3){
-  for(const side of [-1,1]){
-   addBox(
-    x+side*w*.29,yy,z+w*.366,
-    .75,1.5,.08,mat(0x6a334b)
-   );
-  }
- }
-
- const sign=makeSign(
-  ["祭","夜店","花火","甘味"][
-   Math.floor(Math.random()*4)
-  ]
- );
-
- sign.position.set(x,h*.56,z+w*.39);
- sign.scale.set(1.5,2.6,1);
- scene.add(sign);
-}
-
+// 건물과 노점
 for(let z=24;z>-110;z-=17){
- buildHouse(-23,z,8,9+Math.random()*5);
- buildHouse(23,z,8,10+Math.random()*5);
+ house(-23,z,8,9+Math.random()*5);
+ house(23,z,8,10+Math.random()*5);
 }
-
-// 등불
-function lantern(x,y,z,scale=1,color=0xff713e){
- const group=new THREE.Group();
-
- const body=new THREE.Mesh(
-  new THREE.CylinderGeometry(
-   .42*scale,.5*scale,.95*scale,12
-  ),
-  new THREE.MeshStandardMaterial({
-   color:0xe94f42,
-   roughness:.42,
-   emissive:color,
-   emissiveIntensity:.6
-  })
- );
- group.add(body);
-
- const band=new THREE.Mesh(
-  new THREE.TorusGeometry(.43*scale,.045*scale,6,16),
-  gold
- );
- band.rotation.x=Math.PI/2;
- group.add(band);
-
- const cap=new THREE.Mesh(
-  new THREE.CylinderGeometry(
-   .36*scale,.36*scale,.09*scale,12
-  ),gold
- );
- cap.position.y=.49*scale;
- group.add(cap);
-
- group.position.set(x,y,z);
- scene.add(group);
-
- if(scale>.7&&Math.abs(z)<35){
-  pointLight(x,y,z,color,.7,8);
- }
-}
-
-// 노점
-function stall(x,z){
- const g=new THREE.Group();
-
- const table=new THREE.Mesh(
-  new THREE.BoxGeometry(6,1.05,3),wood
- );
- table.position.y=1.25;
- g.add(table);
-
- const counter=new THREE.Mesh(
-  new THREE.BoxGeometry(6.1,.18,3.1),gold
- );
- counter.position.y=1.82;
- g.add(counter);
-
- const canopy=new THREE.Mesh(
-  new THREE.BoxGeometry(6.8,.25,3.8),
-  mat(0x9b354b)
- );
- canopy.position.y=4.25;
- g.add(canopy);
-
- for(const xx of [-2.8,2.8]){
-  for(const zz of [-1.45,1.45]){
-   const post=new THREE.Mesh(
-    new THREE.CylinderGeometry(.09,.12,4.1,8),
-    darkWood
-   );
-   post.position.set(xx,2.12,zz);
-   g.add(post);
-  }
- }
-
- g.position.set(x,0,z);
- scene.add(g);
-
- solids.push({x,z,hx:3.45,hz:2});
-
- lantern(x-2.3,3.05,z+2.08,.76,0xffa14e);
- lantern(x+2.3,3.05,z+2.08,.76,0xff8356);
-
- const sign=makeSign(
-  ["団子","金魚","お面","桜"][
-   Math.floor(Math.random()*4)
-  ]
- );
- sign.position.set(x,3.45,z+1.98);
- sign.scale.set(1.1,1.5,1);
- scene.add(sign);
-}
-
 for(let z=20;z>-102;z-=13){
  stall(-11,z);
  stall(11,z);
 }
 
 // 도리이
-function torii(z){
- const red=mat(0xb53d48,.44);
-
- for(const x of [-8.8,8.8]){
-  const p=new THREE.Mesh(
-   new THREE.CylinderGeometry(.28,.36,8,12),red
-  );
-  p.position.set(x,4,z);
-  scene.add(p);
- }
-
- addBox(0,8,z,21,.55,1.05,mat(0xe45d60,.38));
- addBox(0,8.48,z,23,.34,1.4,darkWood);
-}
-
 [-7,-44,-81].forEach(torii);
 
-// 벚꽃
-function sakura(x,z){
- const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.22,.38,5,9),
-  mat(0x5a3443)
- );
- trunk.position.set(x,2.5,z);
- scene.add(trunk);
-
- for(let i=0;i<18;i++){
-  const a=Math.random()*Math.PI*2;
-  const r=Math.random()*2.4;
-
-  const b=new THREE.Mesh(
-   new THREE.IcosahedronGeometry(
-    .7+Math.random()*.55,1
-   ),
-   new THREE.MeshStandardMaterial({
-    color:[0xf18bbd,0xffb3ce,0xb96ca8][i%3],
-    roughness:.9,
-    emissive:0x6b1d50,
-    emissiveIntensity:.22
-   })
-  );
-
-  b.position.set(
-   x+Math.cos(a)*r,
-   4.2+Math.random()*2.4,
-   z+Math.sin(a)*r
-  );
-  scene.add(b);
- }
-
- pointLight(x,5,z,0xff82c8,1.5,14);
-}
-
+// 벚꽃나무
 for(const z of [27,3,-24,-57,-91]){
  sakura(-18,z);
  sakura(18,z-5);
 }
 
 // 천장 등불
-function stringLanterns(z){
+for(let z=14;z>-96;z-=19){
  for(let i=0;i<11;i++){
   const x=-15+i*3;
   const y=9+Math.sin(i/10*Math.PI)*1.3;
   lantern(x,y,z,.64,i%2?0xff874d:0xff5187);
  }
-
- const cable=new THREE.Mesh(
-  new THREE.CylinderGeometry(.035,.035,30,6),
-  mat(0x47334d)
- );
- cable.rotation.z=Math.PI/2;
- cable.position.set(0,9.2,z);
- scene.add(cable);
-}
-
-for(let z=14;z>-96;z-=19){
- stringLanterns(z);
+ const cable=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,30,6),material(0x47334d));
+ cable.rotation.z=Math.PI/2;cable.position.set(0,9.2,z);scene.add(cable);
 }
 
 // 네온 장식
-function neonCircle(x,y,z,r,color){
- const m=new THREE.Mesh(
-  new THREE.TorusGeometry(r,.09,8,64),
-  new THREE.MeshBasicMaterial({color})
- );
- m.position.set(x,y,z);
- scene.add(m);
- pointLight(x,y,z,color,1.4,18);
+for(const [x,z,c] of [[-15,-12,0xff5ec8],[15,-32,0x54dcff],[-15,-60,0xffbe5c],[15,-86,0xe67cff]]){
+ const m=new THREE.Mesh(new THREE.TorusGeometry(1.8,.09,8,64),new THREE.MeshBasicMaterial({color:c}));
+ m.position.set(x,7,z);scene.add(m);
+ pointLight(x,7,z,c,1.4,18);
 }
 
-for(const [x,z,c] of [
- [-15,-12,0xff5ec8],
- [15,-32,0x54dcff],
- [-15,-60,0xffbe5c],
- [15,-86,0xe67cff]
-]){
- neonCircle(x,7,z,1.8,c);
-}
-
-// 가장자리 장식 벽
+// 길 가장자리
 for(let z=42;z>-110;z-=24){
  for(const x of [-29,29]){
-  addBox(
-   x,.55,z,2,1.1,12,
-   mat(0x332a42),true
-  );
-
-  for(let i=0;i<5;i++){
-   const f=new THREE.Mesh(
-    new THREE.SphereGeometry(.45,10,8),
-    mat(i%2?0xe874aa:0xffc58a)
-   );
-
-   f.position.set(
-    x+(Math.random()-.5)*1.4,
-    1.4+Math.random()*.4,
-    z+(Math.random()-.5)*9
-   );
-   scene.add(f);
-  }
+  box(x,.55,z,2,1.1,12,material(0x332a42),true);
  }
 }
 
-// 먼 거리의 빛
+// 멀리 보이는 축제의 불빛
 for(let i=0;i<55;i++){
  const x=(Math.random()-.5)*112;
  const z=-78-Math.random()*82;
  const y=8+Math.random()*28;
  const c=[0xff5ebc,0x56ddff,0xffd16e][i%3];
-
- const s=new THREE.Mesh(
-  new THREE.SphereGeometry(.11+Math.random()*.12,8,8),
-  new THREE.MeshBasicMaterial({color:c})
- );
- s.position.set(x,y,z);
- scene.add(s);
-}
-
-for(const [x,z,c] of [
- [0,-15,0xff6cbd],
- [-12,-38,0xffa25f],
- [12,-63,0x55bfff],
- [0,-88,0xea79ff]
-]){
- const l=new THREE.PointLight(c,2.1,28,2);
- l.position.set(x,6,z);
- scene.add(l);
+ const s=new THREE.Mesh(new THREE.SphereGeometry(.11+Math.random()*.12,8,8),new THREE.MeshBasicMaterial({color:c}));
+ s.position.set(x,y,z);scene.add(s);
 }
 
 // 조작
-let yaw=0,pitch=-.03,locked=false;
-let active=true;
-
-const keys=Object.create(null);
-const velocity=new THREE.Vector3();
+let yaw=0,pitch=-.03,locked=false,paused=false;
+const keys={};
 const clock=new THREE.Clock();
+const velocity=new THREE.Vector3();
 
-document.addEventListener("pointerlockchange",()=>{
- locked=document.pointerLockElement===renderer.domElement;
- document.getElementById("pause").style.display=
-  locked?"none":"grid";
-});
-
-document.addEventListener("mousemove",e=>{
- if(!locked)return;
-
- yaw-=e.movementX*.00225;
- pitch-=e.movementY*.00205;
- pitch=THREE.MathUtils.clamp(pitch,-1.34,1.34);
-
- camera.rotation.set(pitch,yaw,0,"YXZ");
-});
-
-renderer.domElement.addEventListener("click",()=>{
- if(active&&!locked){
-  renderer.domElement.requestPointerLock?.();
- }
-});
-
-document.addEventListener("keydown",e=>{
- keys[e.code]=true;
-
- if(e.code==="Escape"&&locked){
-  document.exitPointerLock();
- }
-
- if([
-  "Space","ArrowUp","ArrowDown",
-  "ArrowLeft","ArrowRight"
- ].includes(e.code)){
-  e.preventDefault();
- }
-});
-
-document.addEventListener("keyup",e=>{
- keys[e.code]=false;
-});
-
-window.addEventListener("blur",()=>{
- for(const k in keys)keys[k]=false;
-});
-
-// 장애물 충돌
 function blocked(x,z){
  const r=.48;
-
  for(const o of solids){
-  if(
-   x>o.x-o.hx-r&&
-   x<o.x+o.hx+r&&
-   z>o.z-o.hz-r&&
-   z<o.z+o.hz+r
-  ){
-   return true;
-  }
+  if(x>o.x-o.hx-r&&x<o.x+o.hx+r&&z>o.z-o.hz-r&&z<o.z+o.hz+r)return true;
  }
  return false;
 }
 
 function moveAxis(dx,dz){
- const nx=THREE.MathUtils.clamp(
-  camera.position.x+dx,-32,32
- );
- const nz=THREE.MathUtils.clamp(
-  camera.position.z+dz,-116,54
- );
-
- if(!blocked(nx,camera.position.z)){
-  camera.position.x=nx;
- }
-
- if(!blocked(camera.position.x,nz)){
-  camera.position.z=nz;
- }
+ const nx=THREE.MathUtils.clamp(camera.position.x+dx,-32,32);
+ const nz=THREE.MathUtils.clamp(camera.position.z+dz,-116,54);
+ if(!blocked(nx,camera.position.z))camera.position.x=nx;
+ if(!blocked(camera.position.x,nz))camera.position.z=nz;
 }
 
-// 게임 시작 화면 없이 자동 입장
-renderer.domElement.requestPointerLock?.();
+function requestMouse(){
+ if(paused)return;
+ renderer.domElement.requestPointerLock?.();
+}
 
-function tick(){
- requestAnimationFrame(tick);
+renderer.domElement.addEventListener("click",requestMouse);
 
+document.addEventListener("pointerlockchange",()=>{
+ locked=document.pointerLockElement===renderer.domElement;
+ if(!locked&&!paused){
+  document.getElementById("hint").style.display="block";
+ }
+ if(locked){
+  document.getElementById("hint").style.display="none";
+  document.getElementById("pause").style.display="none";
+ }
+});
+
+document.addEventListener("mousemove",e=>{
+ if(!locked||paused)return;
+ yaw-=e.movementX*.00225;
+ pitch-=e.movementY*.00205;
+ pitch=THREE.MathUtils.clamp(pitch,-1.34,1.34);
+ camera.rotation.set(pitch,yaw,0,"YXZ");
+});
+
+document.addEventListener("keydown",e=>{
+ keys[e.code]=true;
+ if(e.code==="Escape"&&locked){
+  paused=true;
+  document.exitPointerLock();
+  document.getElementById("pause").style.display="grid";
+ }
+ if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();
+});
+
+document.addEventListener("keyup",e=>keys[e.code]=false);
+
+document.getElementById("resume").addEventListener("click",()=>{
+ paused=false;
+ document.getElementById("pause").style.display="none";
+ requestMouse();
+});
+
+window.addEventListener("blur",()=>{for(const k in keys)keys[k]=false;});
+
+function animate(){
+ requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
  const t=performance.now()*.001;
 
- if(active&&locked){
-  const forward=
-   (keys.KeyW||keys.ArrowUp?1:0)-
-   (keys.KeyS||keys.ArrowDown?1:0);
-
-  const side=
-   (keys.KeyD||keys.ArrowRight?1:0)-
-   (keys.KeyA||keys.ArrowLeft?1:0);
-
-  const speed=
-   keys.ShiftLeft||keys.ShiftRight?9.4:5.6;
-
-  const fwd=new THREE.Vector3(
-   -Math.sin(yaw),0,-Math.cos(yaw)
-  );
-
-  const right=new THREE.Vector3(
-   Math.cos(yaw),0,-Math.sin(yaw)
-  );
-
-  const wish=fwd.multiplyScalar(forward)
-   .add(right.multiplyScalar(side));
-
+ if(!paused){
+  const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  const side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  const speed=keys.ShiftLeft||keys.ShiftRight?9.4:5.6;
+  const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const wish=fwd.multiplyScalar(forward).add(right.multiplyScalar(side));
   if(wish.lengthSq()>1)wish.normalize();
-
-  velocity.lerp(
-   wish.multiplyScalar(speed),
-   1-Math.exp(-11*dt)
-  );
-
+  velocity.lerp(wish.multiplyScalar(speed),1-Math.exp(-11*dt));
   moveAxis(velocity.x*dt,velocity.z*dt);
-
-  camera.position.y=
-   1.68+Math.sin(t*2.1)*.018*
-   (Math.abs(forward)+Math.abs(side));
+  camera.position.y=1.68+Math.sin(t*2.1)*.018*(Math.abs(forward)+Math.abs(side));
  }
 
- for(const v of lights){
-  v.light.intensity=
-   v.base*(.91+Math.sin(t*2.8+v.phase)*.09);
+ for(const item of animatedLights){
+  item.light.intensity=item.intensity*(.91+Math.sin(t*2.8+item.phase)*.09);
  }
-
  renderer.render(scene,camera);
 }
-
-tick();
 
 window.addEventListener("resize",()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
+
+document.getElementById("hud").style.display="block";
+loading.style.display="none";
+animate();
+
+}catch(err){
+ console.error(err);
+ fail("게임 초기화 중 오류가 발생했습니다.\n"+(err?.message||String(err))+"\n브라우저가 WebGL을 지원하는지 확인해 주세요.");
+}
+})();
 </script>
 </body>
 </html>
